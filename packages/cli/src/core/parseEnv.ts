@@ -26,7 +26,8 @@ export function unquoteEnvValue(value: string): string {
  *
  * Lines that are empty or start with `#` (comments) are ignored.
  * Surrounding quotes are stripped, so `KEY="x"` and `KEY=x` parse to the same
- * value. Multi-line values are not supported.
+ * value. Inline comments (`KEY=x # note`) are stripped as well.
+ * Multi-line values are not supported.
  */
 export function parseEnvContent(content: string): Record<string, string> {
   const result: Record<string, string> = {};

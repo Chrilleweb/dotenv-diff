@@ -8,6 +8,7 @@ import {
   parseEnvLine,
   splitEnvLines,
   stripBom,
+  stripInlineComment,
 } from '../../../src/core/envLine.js';
 
 /**
@@ -62,8 +63,10 @@ describe('parseEnv (property-based)', () => {
       .filter((v) => !/[\r\n]/.test(v))
       .map((v) => v.trim())
       .filter((v) => v.length > 0 && !v.startsWith('#'))
-      // Fully quoted values are unquoted on purpose (covered separately).
-      .filter((v) => unquoteEnvValue(v) === v);
+      // Fully quoted values are unquoted and inline comments stripped on
+      // purpose (both covered separately).
+      .filter((v) => unquoteEnvValue(v) === v)
+      .filter((v) => stripInlineComment(v) === v);
 
     fc.assert(
       fc.property(
@@ -80,6 +83,26 @@ describe('parseEnv (property-based)', () => {
         },
       ),
       { numRuns: 1000 },
+    );
+  });
+
+  test('appending an inline comment never changes the parsed value', () => {
+    const key = fc
+      .stringMatching(/^[A-Za-z_][A-Za-z0-9_]*$/)
+      .filter((k) => k.length > 0);
+    const value = fc
+      .string()
+      .filter((v) => !/[\r\n]/.test(v))
+      .map((v) => v.trim());
+    const comment = fc.string().map((c) => c.replace(/[\r\n]/g, ' '));
+    fc.assert(
+      fc.property(key, value, comment, (k, v, c) => {
+        const plain = parseEnvContent(`${k}=${v}`);
+        // Skip values whose quote is never closed (start of a multi-line value)
+        fc.pre(stripInlineComment(`${v} #`) !== `${v} #`);
+        expect(parseEnvContent(`${k}=${v} #${c}`)).toEqual(plain);
+      }),
+      { numRuns: 2000 },
     );
   });
 

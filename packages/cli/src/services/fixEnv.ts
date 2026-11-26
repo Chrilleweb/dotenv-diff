@@ -3,6 +3,7 @@ import path from 'path';
 import { isEnvIgnoredByGit, isGitRepo, findGitRoot } from './git.js';
 import { DEFAULT_GITIGNORE_ENV_PATTERNS } from '../config/constants.js';
 import type { FixResult } from '../config/types.js';
+import { parseEnvLine } from '../core/envLine.js';
 
 /**
  * Options for applying fixes to environment files
@@ -60,9 +61,8 @@ export function applyFixes(options: ApplyFixesOptions): {
     for (let i = lines.length - 1; i >= 0; i--) {
       const line = lines[i]!;
 
-      const match = line.match(/^\s*([\w.-]+)\s*=/);
-      if (match) {
-        const key = match[1]!;
+      const key = parseEnvLine(line)?.key;
+      if (key !== undefined) {
         if (duplicateSet.has(key)) {
           if (seen.has(key)) continue; // Skip duplicate
           seen.add(key);

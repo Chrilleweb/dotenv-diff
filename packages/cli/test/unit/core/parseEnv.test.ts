@@ -101,12 +101,15 @@ ANOTHER=test`,
     expect(result).toEqual({ KEY: 'value', ANOTHER: 'test' });
   });
 
-  it('handles inline comments (currently NOT supported)', () => {
+  it('strips inline comments', () => {
     const envPath = path.join(dir, '.env');
-    fs.writeFileSync(envPath, 'KEY=value # inline comment');
+    fs.writeFileSync(
+      envPath,
+      'KEY=value # inline comment\nEMPTY= # fill in\nQUOTED="a # b" # note',
+    );
 
     const result = parseEnvFile(envPath);
-    expect(result).toEqual({ KEY: 'value # inline comment' });
+    expect(result).toEqual({ KEY: 'value', EMPTY: '', QUOTED: 'a # b' });
   });
 
   it('handles duplicate keys (last one wins)', () => {
