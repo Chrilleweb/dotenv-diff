@@ -106,6 +106,21 @@ describe('parseEnv (property-based)', () => {
     );
   });
 
+  test('an export prefix never changes the parsed result', () => {
+    const key = fc
+      .stringMatching(/^[A-Za-z_][A-Za-z0-9_]*$/)
+      .filter((k) => k.length > 0);
+    const value = fc.string().filter((v) => !/[\r\n]/.test(v));
+    fc.assert(
+      fc.property(key, value, (k, v) => {
+        expect(parseEnvContent(`export ${k}=${v}`)).toEqual(
+          parseEnvContent(`${k}=${v}`),
+        );
+      }),
+      { numRuns: 1000 },
+    );
+  });
+
   test('a quoted value parses to the same value as its unquoted form', () => {
     const key = fc
       .stringMatching(/^[A-Za-z_][A-Za-z0-9_]*$/)

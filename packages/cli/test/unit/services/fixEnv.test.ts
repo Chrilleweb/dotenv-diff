@@ -63,6 +63,16 @@ describe('applyFixes', () => {
     expect(findDuplicateKeys(envPath)).toEqual([]);
   });
 
+  it('treats `export KEY` and `KEY` as the same duplicate key', () => {
+    fs.writeFileSync(envPath, 'export A=1\nB=2\nA=3\n');
+    const duplicateKeys = findDuplicateKeys(envPath).map((d) => d.key);
+    expect(duplicateKeys).toEqual(['A']);
+
+    applyFixes({ envPath, missingKeys: [], duplicateKeys });
+
+    expect(fs.readFileSync(envPath, 'utf-8')).toBe('B=2\nA=3\n');
+  });
+
   it('adds missing keys to .env', () => {
     fs.writeFileSync(envPath, 'A=1\n');
     const { changed, result } = applyFixes({

@@ -30,6 +30,7 @@ export function splitEnvLines(content: string): string[] {
 /**
  * Parses a single dotenv line into a key/value pair.
  * Returns null for empty lines, comments, or lines without a valid key.
+ * A leading `export ` is dropped from the key, as dotenv does.
  * @param line - The dotenv line to parse.
  * @returns An object with `key` and `value` properties, or null if the line is invalid.
  */
@@ -40,7 +41,11 @@ export function parseEnvLine(line: string): EnvKeyValue | null {
   const eq = trimmed.indexOf('=');
   if (eq <= 0) return null; // no '=' or empty key
 
-  const key = trimmed.slice(0, eq).trim();
+  // `export KEY=value` (shell-sourceable files) is read as `KEY=value`
+  const key = trimmed
+    .slice(0, eq)
+    .trim()
+    .replace(/^(?:export\s+)+(?=\S)/, '');
   const value = stripInlineComment(trimmed.slice(eq + 1)).trim();
 
   return { key, value };

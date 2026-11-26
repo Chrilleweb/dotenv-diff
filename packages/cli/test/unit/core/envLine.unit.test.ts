@@ -168,3 +168,31 @@ describe('parseEnvLine inline comments', () => {
     });
   });
 });
+
+describe('parseEnvLine export prefix', () => {
+  it('drops a leading "export " from the key', () => {
+    expect(parseEnvLine('export API_KEY=abc')).toEqual({
+      key: 'API_KEY',
+      value: 'abc',
+    });
+  });
+
+  it('accepts any whitespace after "export"', () => {
+    expect(parseEnvLine('  export\tAPI_KEY = abc')).toEqual({
+      key: 'API_KEY',
+      value: 'abc',
+    });
+  });
+
+  it('keeps a key that is literally "export"', () => {
+    expect(parseEnvLine('export=1')).toEqual({ key: 'export', value: '1' });
+  });
+
+  it('keeps keys that only start with "export"', () => {
+    expect(parseEnvLine('EXPORT_DIR=/tmp')).toEqual({
+      key: 'EXPORT_DIR',
+      value: '/tmp',
+    });
+    expect(parseEnvLine('exporter=1')).toEqual({ key: 'exporter', value: '1' });
+  });
+});
