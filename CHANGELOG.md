@@ -1,5 +1,20 @@
 # Changelog
 
+<!-- changesets: fix-export-prefix.md,fix-inline-comments.md -->
+## 2026-12-01
+
+### Highlights
+- Support the `export` prefix in `.env` files, so `export KEY=value` is read as `KEY`.
+- Strip inline comments from `.env` values, so `KEY=value # note` is read as `value`.
+
+### Package Releases
+- dotenv-diff: patch
+
+### Full Changelog
+Package | Release type
+--- | ---
+dotenv-diff | patch
+
 <!-- changesets: feat-version-flag.md,fix-exclude-segment-match.md,fix-strip-quoted-values.md -->
 ## 2026-11-22
 
