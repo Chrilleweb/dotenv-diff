@@ -1,6 +1,5 @@
 import fs from 'fs';
-import { splitEnvLines } from '../core/envLine.js';
-import { ENV_KEY_LINE } from '../config/constants.js';
+import { splitEnvLines, parseEnvLine } from '../core/envLine.js';
 
 /**
  * Matches an `@optional` annotation line in any of its accepted forms:
@@ -64,9 +63,8 @@ export function detectOptionalKeys(filePath: string): string[] {
       continue;
     }
 
-    if (!ENV_KEY_LINE.test(line)) continue;
-
-    const key = line.split('=')[0]!.trim();
+    const key = parseEnvLine(line)?.key;
+    if (!key) continue;
 
     if (pendingOptional) {
       optional.push(key);

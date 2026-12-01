@@ -42,6 +42,14 @@ describe('detectEnvExpirations', () => {
     ]);
   });
 
+  it('detects expiration for a key written with an export prefix', () => {
+    fs.writeFileSync(envPath, '# @expire 2024-12-31\nexport API_KEY=123\n');
+
+    expect(detectEnvExpirations(envPath)).toEqual([
+      { key: 'API_KEY', date: '2024-12-31', daysLeft: 30 },
+    ]);
+  });
+
   it('supports expire comment without @ symbol', () => {
     fs.writeFileSync(
       envPath,

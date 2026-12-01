@@ -26,6 +26,10 @@ describe('detectOptionalKeys', () => {
     expect(run('# @optional\nREDIS_URL=')).toEqual(['REDIS_URL']);
   });
 
+  it('detects a key written with an export prefix', () => {
+    expect(run('# @optional\nexport REDIS_URL=')).toEqual(['REDIS_URL']);
+  });
+
   it('detects a key marked without the @ prefix', () => {
     expect(run('# optional\nREDIS_URL=')).toEqual(['REDIS_URL']);
   });
