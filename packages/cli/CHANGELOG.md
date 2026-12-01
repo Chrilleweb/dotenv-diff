@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.6.1
+
+### Patch Changes
+
+- ce16a5c: Support the `export` prefix in `.env` files, so `export KEY=value` is read as `KEY`.
+- ce16a5c: Strip inline comments from `.env` values, so `KEY=value # note` is read as `value`.
+
 ## 3.6.0
 
 ### Minor Changes
