@@ -4,6 +4,7 @@ import {
   stripBom,
   splitEnvLines,
   parseEnvLine,
+  stripInlineComment,
 } from '../../../src/core/envLine.js';
 
 /**
@@ -90,11 +91,13 @@ describe('parseEnvLine (property-based)', () => {
     const key = fc
       .stringMatching(/^[A-Za-z_][A-Za-z0-9_]*$/)
       .filter((k) => k.length > 0);
-    // Trimmed, newline-free values (including the empty value).
+    // Trimmed, newline-free values (including the empty value) without an
+    // inline comment, which is stripped on purpose (covered separately).
     const value = fc
       .string()
       .filter((v) => !/[\r\n]/.test(v))
-      .map((v) => v.trim());
+      .map((v) => v.trim())
+      .filter((v) => stripInlineComment(v) === v);
     fc.assert(
       fc.property(key, value, (k, v) => {
         expect(parseEnvLine(`${k}=${v}`)).toEqual({ key: k, value: v });
@@ -111,7 +114,7 @@ describe('parseEnvLine (property-based)', () => {
       .string()
       .filter((v) => !/[\r\n]/.test(v))
       .map((v) => v.trim())
-      .filter((v) => v.includes('='));
+      .filter((v) => v.includes('=') && stripInlineComment(v) === v);
     fc.assert(
       fc.property(key, value, (k, v) => {
         const parsed = parseEnvLine(`${k}=${v}`);

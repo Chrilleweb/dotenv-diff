@@ -1,6 +1,7 @@
 import fs from 'fs';
 import type { ExpireWarning } from '../config/types.js';
-import { ENV_KEY_LINE, EXPIRE_ANNOTATION } from '../config/constants.js';
+import { EXPIRE_ANNOTATION } from '../config/constants.js';
+import { splitEnvLines, parseEnvLine } from '../core/envLine.js';
 
 // Number of milliseconds in a day
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
@@ -17,7 +18,7 @@ const MS_PER_DAY = 1000 * 60 * 60 * 24;
  * @returns Array of expiration warnings
  */
 export function detectEnvExpirations(filePath: string): ExpireWarning[] {
-  const lines = fs.readFileSync(filePath, 'utf8').split('\n');
+  const lines = splitEnvLines(fs.readFileSync(filePath, 'utf8'));
 
   const warnings: ExpireWarning[] = [];
 
@@ -42,27 +43,23 @@ export function detectEnvExpirations(filePath: string): ExpireWarning[] {
       continue;
     }
 
-    const isEnvKey = ENV_KEY_LINE.test(line);
+    const key = parseEnvLine(line)?.key;
 
-    if (isEnvKey) {
-      const key = line.split('=')[0];
+    if (key && pendingExpire) {
+      const diffDays = calculateDaysLeft(pendingExpire, new Date());
 
-      if (key && pendingExpire) {
-        const diffDays = calculateDaysLeft(pendingExpire, new Date());
-
-        if (diffDays === null) {
-          pendingExpire = null;
-          continue;
-        }
-
-        warnings.push({
-          key,
-          date: pendingExpire,
-          daysLeft: diffDays,
-        });
-
+      if (diffDays === null) {
         pendingExpire = null;
+        continue;
       }
+
+      warnings.push({
+        key,
+        date: pendingExpire,
+        daysLeft: diffDays,
+      });
+
+      pendingExpire = null;
     }
   }
 

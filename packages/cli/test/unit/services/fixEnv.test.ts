@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { applyFixes } from '../../../src/services/fixEnv.js';
+import { findDuplicateKeys } from '../../../src/services/duplicates.js';
 
 // helper to create temp files
 function makeTempFile(name: string, content: string): string {
@@ -43,6 +44,33 @@ describe('applyFixes', () => {
     expect(changed).toBe(true);
     expect(result.removedDuplicates).toEqual(['A']);
     expect(finalContent).toBe('B=2\nA=3\n'); // last occurrence wins
+  });
+
+  it('removes every duplicate that duplicate detection reports', () => {
+    // Keys outside [\w.-] used to be detected as duplicates but never removed
+    fs.writeFileSync(
+      envPath,
+      'APP:NAME=a\nAPP:NAME=b\nKEY=1 # first\nKEY=2 # second\n',
+    );
+    const duplicateKeys = findDuplicateKeys(envPath).map((d) => d.key);
+    expect(duplicateKeys).toEqual(['APP:NAME', 'KEY']);
+
+    applyFixes({ envPath, missingKeys: [], duplicateKeys });
+
+    expect(fs.readFileSync(envPath, 'utf-8')).toBe(
+      'APP:NAME=b\nKEY=2 # second\n',
+    );
+    expect(findDuplicateKeys(envPath)).toEqual([]);
+  });
+
+  it('treats `export KEY` and `KEY` as the same duplicate key', () => {
+    fs.writeFileSync(envPath, 'export A=1\nB=2\nA=3\n');
+    const duplicateKeys = findDuplicateKeys(envPath).map((d) => d.key);
+    expect(duplicateKeys).toEqual(['A']);
+
+    applyFixes({ envPath, missingKeys: [], duplicateKeys });
+
+    expect(fs.readFileSync(envPath, 'utf-8')).toBe('B=2\nA=3\n');
   });
 
   it('adds missing keys to .env', () => {

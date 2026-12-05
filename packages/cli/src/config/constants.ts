@@ -62,11 +62,6 @@ export const DEFAULT_ENV_CANDIDATES = [
 ] as const;
 
 /**
- * Matches a dotenv key line (`KEY=` / `KEY=value`).
- */
-export const ENV_KEY_LINE = /^[A-Za-z0-9_.-]+=/;
-
-/**
  * Matches an `@expire` annotation line in any of its accepted forms, capturing the date:
  * `# @expire YYYY-MM-DD`, `// @expire YYYY-MM-DD`, `# expire YYYY-MM-DD`, or a bare `@expire YYYY-MM-DD`.
  */

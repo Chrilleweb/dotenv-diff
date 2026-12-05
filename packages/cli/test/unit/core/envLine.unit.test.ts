@@ -3,6 +3,7 @@ import {
   stripBom,
   splitEnvLines,
   parseEnvLine,
+  stripInlineComment,
 } from '../../../src/core/envLine.js';
 
 const BOM = '\uFEFF';
@@ -109,5 +110,89 @@ describe('parseEnvLine', () => {
   it('returns null for a bare "="', () => {
     // trimmed line is "=", so indexOf('=') is 0 and the empty key is rejected
     expect(parseEnvLine('=')).toBeNull();
+  });
+});
+
+describe('stripInlineComment', () => {
+  it.each([
+    ['postgres://x # local db', 'postgres://x'],
+    ['value\t# tab before hash', 'value'],
+    [' # fill in', ''],
+    ['', ''],
+    ['"a # b" # note', '"a # b"'],
+    ["'a # b'   # note", "'a # b'"],
+    ['`a # b` #note', '`a # b`'],
+    ['"quoted"', '"quoted"'],
+  ])('strips the comment from %j', (raw, expected) => {
+    expect(stripInlineComment(raw)).toBe(expected);
+  });
+
+  it.each([
+    '#fff',
+    'abc#123',
+    '"a"#b',
+    'https://example.com/#anchor',
+    '"-----BEGIN KEY----- # not a comment',
+  ])('keeps %j intact', (raw) => {
+    expect(stripInlineComment(raw)).toBe(raw);
+  });
+
+  it('treats text after the closing quote as unquoted', () => {
+    expect(stripInlineComment('"a" b # c')).toBe('"a" b');
+  });
+});
+
+describe('parseEnvLine inline comments', () => {
+  it('strips an inline comment from the value', () => {
+    expect(parseEnvLine('DB_URL=postgres://x # local db')).toEqual({
+      key: 'DB_URL',
+      value: 'postgres://x',
+    });
+  });
+
+  it('returns an empty value when only a comment follows "="', () => {
+    expect(parseEnvLine('SECRET= # fill in')).toEqual({
+      key: 'SECRET',
+      value: '',
+    });
+  });
+
+  it('keeps a "#" directly after "=" as part of the value', () => {
+    expect(parseEnvLine('COLOR=#fff')).toEqual({ key: 'COLOR', value: '#fff' });
+  });
+
+  it('keeps "#" inside quotes', () => {
+    expect(parseEnvLine('PASS="p # w" # note')).toEqual({
+      key: 'PASS',
+      value: '"p # w"',
+    });
+  });
+});
+
+describe('parseEnvLine export prefix', () => {
+  it('drops a leading "export " from the key', () => {
+    expect(parseEnvLine('export API_KEY=abc')).toEqual({
+      key: 'API_KEY',
+      value: 'abc',
+    });
+  });
+
+  it('accepts any whitespace after "export"', () => {
+    expect(parseEnvLine('  export\tAPI_KEY = abc')).toEqual({
+      key: 'API_KEY',
+      value: 'abc',
+    });
+  });
+
+  it('keeps a key that is literally "export"', () => {
+    expect(parseEnvLine('export=1')).toEqual({ key: 'export', value: '1' });
+  });
+
+  it('keeps keys that only start with "export"', () => {
+    expect(parseEnvLine('EXPORT_DIR=/tmp')).toEqual({
+      key: 'EXPORT_DIR',
+      value: '/tmp',
+    });
+    expect(parseEnvLine('exporter=1')).toEqual({ key: 'exporter', value: '1' });
   });
 });
