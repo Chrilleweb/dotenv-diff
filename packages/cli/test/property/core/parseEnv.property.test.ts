@@ -132,6 +132,9 @@ describe('parseEnv (property-based)', () => {
       .map((v) => v.trim());
     fc.assert(
       fc.property(key, quote, value, (k, q, v) => {
+        // A quoted value cannot contain its own (unescaped) quote character:
+        // the first one closes the value, so e.g. `"! #""` cannot round-trip.
+        fc.pre(!v.includes(q));
         const parsed = parseEnvContent(`${k}=${q}${v}${q}`);
         expect(parsed[k]).toBe(v);
       }),
