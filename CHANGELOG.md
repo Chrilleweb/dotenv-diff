@@ -1,5 +1,19 @@
 # Changelog
 
+<!-- changesets: multiline-values.md -->
+## 2026-12-11
+
+### Highlights
+- Support multiline quoted values (fx PEM keys) in .env files.
+
+### Package Releases
+- dotenv-diff: patch
+
+### Full Changelog
+Package | Release type
+--- | ---
+dotenv-diff | patch
+
 <!-- changesets: fix-export-prefix.md,fix-inline-comments.md -->
 ## 2026-12-01
 

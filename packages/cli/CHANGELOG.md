@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.6.2
+
+### Patch Changes
+
+- 6837b49: Support multiline quoted values (fx PEM keys) in .env files.
+
 ## 3.6.1
 
 ### Patch Changes
