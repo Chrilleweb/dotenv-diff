@@ -4,6 +4,7 @@ import {
   splitEnvLines,
   parseEnvLine,
   stripInlineComment,
+  parseEnvEntries,
 } from '../../../src/core/envLine.js';
 
 const BOM = '\uFEFF';
@@ -194,5 +195,47 @@ describe('parseEnvLine export prefix', () => {
       value: '/tmp',
     });
     expect(parseEnvLine('exporter=1')).toEqual({ key: 'exporter', value: '1' });
+  });
+});
+
+describe('parseEnvEntries', () => {
+  it('returns single-line entries with their line index', () => {
+    expect(parseEnvEntries(['# c', 'A=1', '', 'B="x" # n'])).toEqual([
+      { key: 'A', value: '1', startLine: 1, endLine: 1 },
+      { key: 'B', value: '"x"', startLine: 3, endLine: 3 },
+    ]);
+  });
+
+  it('joins a multi-line quoted value and skips its body', () => {
+    expect(
+      parseEnvEntries([
+        'K="a',
+        'X=b+/==',
+        '# not a comment',
+        'c" # note',
+        'N=1',
+      ]),
+    ).toEqual([
+      {
+        key: 'K',
+        value: '"a\nX=b+/==\n# not a comment\nc"',
+        startLine: 0,
+        endLine: 3,
+      },
+      { key: 'N', value: '1', startLine: 4, endLine: 4 },
+    ]);
+  });
+
+  it('only closes on the same quote character that opened the value', () => {
+    expect(parseEnvEntries(["K='a", 'b"', "c'"])).toEqual([
+      { key: 'K', value: "'a\nb\"\nc'", startLine: 0, endLine: 2 },
+    ]);
+  });
+
+  it('treats a quote that is never closed as a single-line value', () => {
+    expect(parseEnvEntries(['K="a', 'N=1'])).toEqual([
+      { key: 'K', value: '"a', startLine: 0, endLine: 0 },
+      { key: 'N', value: '1', startLine: 1, endLine: 1 },
+    ]);
   });
 });

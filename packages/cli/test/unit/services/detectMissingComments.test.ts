@@ -26,6 +26,18 @@ describe('detectMissingComments', () => {
     expect(run('# Stripe secret\nSTRIPE_KEY=')).toEqual([]);
   });
 
+  it('does not report lines inside a multi-line value as keys', () => {
+    expect(
+      run('# Signing key\nPRIVATE_KEY="-----BEGIN-----\nabc==\n-----END-----"'),
+    ).toEqual([]);
+  });
+
+  it('reports the line a multi-line key starts on', () => {
+    expect(run('# doc\nA=1\n\nCERT="x\ny"\n# doc\nB=2')).toEqual([
+      { key: 'CERT', line: 4 },
+    ]);
+  });
+
   it('accepts a key documented by an inline comment', () => {
     expect(run('PORT=3000 # server port')).toEqual([]);
   });

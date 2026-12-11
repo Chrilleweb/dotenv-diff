@@ -1,6 +1,6 @@
 import fs from 'fs';
 import type { CommentWarning } from '../config/types.js';
-import { splitEnvLines, parseEnvLine } from '../core/envLine.js';
+import { splitEnvLines, parseEnvEntries } from '../core/envLine.js';
 import { EXPIRE_ANNOTATION } from '../config/constants.js';
 
 /**
@@ -32,10 +32,9 @@ export function detectMissingComments(filePath: string): CommentWarning[] {
   const lines = splitEnvLines(fs.readFileSync(filePath, 'utf8'));
   const warnings: CommentWarning[] = [];
 
-  for (let i = 0; i < lines.length; i++) {
+  // Lines inside a multi-line value are never keys, so only entries are visited
+  for (const { key, startLine: i } of parseEnvEntries(lines)) {
     const line = lines[i]!;
-    const parsed = parseEnvLine(line);
-    if (!parsed) continue; // blank line, comment line, or non-key line
 
     // Inline comment: a `#` anywhere after the first `=`.
     const eq = line.indexOf('=');
@@ -57,7 +56,7 @@ export function detectMissingComments(filePath: string): CommentWarning[] {
     }
 
     if (!hasInlineComment && !hasCommentAbove) {
-      warnings.push({ key: parsed.key, line: i + 1 });
+      warnings.push({ key, line: i + 1 });
     }
   }
 

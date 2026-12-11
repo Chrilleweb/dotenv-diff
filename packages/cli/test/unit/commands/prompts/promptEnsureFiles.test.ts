@@ -313,6 +313,10 @@ describe('toExampleContent', () => {
     );
   });
 
+  it('keeps later keys when a quote is never closed', () => {
+    expect(toExampleContent('A="unclosed\nB=2\n# note')).toBe('A=\nB=\n# note');
+  });
+
   it('drops lines that are not KEY=value', () => {
     expect(toExampleContent('FOO=1\njust some text\n=nokey\nBAR=2')).toBe(
       'FOO=\nBAR=',

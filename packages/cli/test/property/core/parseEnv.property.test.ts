@@ -66,7 +66,10 @@ describe('parseEnv (property-based)', () => {
       // Fully quoted values are unquoted and inline comments stripped on
       // purpose (both covered separately).
       .filter((v) => unquoteEnvValue(v) === v)
-      .filter((v) => stripInlineComment(v) === v);
+      .filter((v) => stripInlineComment(v) === v)
+      // A value opening a quote it does not close starts a multi-line value
+      // (covered separately).
+      .filter((v) => !/^["'`]/.test(v) || v.indexOf(v[0]!, 1) !== -1);
 
     fc.assert(
       fc.property(

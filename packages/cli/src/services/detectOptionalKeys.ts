@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { splitEnvLines, parseEnvLine } from '../core/envLine.js';
+import { splitEnvLines, parseEnvEntries } from '../core/envLine.js';
 
 /**
  * Matches an `@optional` annotation line in any of its accepted forms:
@@ -46,8 +46,12 @@ export function detectOptionalKeys(filePath: string): string[] {
   const optional: string[] = [];
   let pendingOptional = false;
 
-  for (const raw of lines) {
-    const line = raw.trim();
+  const entriesByLine = new Map(
+    parseEnvEntries(lines).map((entry) => [entry.startLine, entry]),
+  );
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!.trim();
 
     // A blank line ends the current annotation block. Comments are carried over
     // (an `@optional` may sit above a documented key), but an empty line signals
@@ -63,8 +67,11 @@ export function detectOptionalKeys(filePath: string): string[] {
       continue;
     }
 
-    const key = parseEnvLine(line)?.key;
-    if (!key) continue;
+    const entry = entriesByLine.get(i);
+    if (!entry) continue;
+    // Skip the body of a multi-line value so it is never read as a key
+    i = entry.endLine;
+    const key = entry.key;
 
     if (pendingOptional) {
       optional.push(key);

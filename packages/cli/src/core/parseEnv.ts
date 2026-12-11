@@ -1,4 +1,4 @@
-import { splitEnvLines, parseEnvLine } from './envLine.js';
+import { splitEnvLines, parseEnvEntries } from './envLine.js';
 
 /**
  * Removes one pair of matching surrounding quotes (`"…"`, `'…'` or `` `…` ``)
@@ -27,15 +27,14 @@ export function unquoteEnvValue(value: string): string {
  * Lines that are empty or start with `#` (comments) are ignored.
  * Surrounding quotes are stripped, so `KEY="x"` and `KEY=x` parse to the same
  * value. Inline comments (`KEY=x # note`) are stripped as well.
- * Multi-line values are not supported.
+ * Quoted values may span multiple lines (fx PEM keys); the lines are joined
+ * with `\n`.
  */
 export function parseEnvContent(content: string): Record<string, string> {
   const result: Record<string, string> = {};
 
-  for (const line of splitEnvLines(content)) {
-    const parsed = parseEnvLine(line);
-    if (!parsed) continue;
-    result[parsed.key] = unquoteEnvValue(parsed.value);
+  for (const entry of parseEnvEntries(splitEnvLines(content))) {
+    result[entry.key] = unquoteEnvValue(entry.value);
   }
 
   return result;

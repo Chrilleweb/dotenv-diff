@@ -1,7 +1,7 @@
 import fs from 'fs';
 import type { ExpireWarning } from '../config/types.js';
 import { EXPIRE_ANNOTATION } from '../config/constants.js';
-import { splitEnvLines, parseEnvLine } from '../core/envLine.js';
+import { splitEnvLines, parseEnvEntries } from '../core/envLine.js';
 
 // Number of milliseconds in a day
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
@@ -24,8 +24,12 @@ export function detectEnvExpirations(filePath: string): ExpireWarning[] {
 
   let pendingExpire: string | null = null;
 
-  for (const raw of lines) {
-    const line = raw.trim();
+  const entriesByLine = new Map(
+    parseEnvEntries(lines).map((entry) => [entry.startLine, entry]),
+  );
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!.trim();
 
     // A blank line ends the current annotation block. Comments are carried
     // over (an `@expire` may sit above a documented key), but an empty line
@@ -43,7 +47,10 @@ export function detectEnvExpirations(filePath: string): ExpireWarning[] {
       continue;
     }
 
-    const key = parseEnvLine(line)?.key;
+    const entry = entriesByLine.get(i);
+    // Skip the body of a multi-line value so it is never read as a key
+    if (entry) i = entry.endLine;
+    const key = entry?.key;
 
     if (key && pendingExpire) {
       const diffDays = calculateDaysLeft(pendingExpire, new Date());

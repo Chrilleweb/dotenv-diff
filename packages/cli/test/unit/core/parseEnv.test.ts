@@ -187,19 +187,63 @@ INNER='it"s'`,
     fs.writeFileSync(
       envPath,
       `MISMATCHED='mixed"
-UNCLOSED="abc
 TRAILING=abc"
 MIDDLE=a "b" c
-LONE="`,
+UNCLOSED=\`abc`,
     );
 
     const result = parseEnvFile(envPath);
     expect(result).toEqual({
       MISMATCHED: '\'mixed"',
-      UNCLOSED: '"abc',
       TRAILING: 'abc"',
       MIDDLE: 'a "b" c',
-      LONE: '"',
+      UNCLOSED: '`abc',
+    });
+  });
+
+  it('reads a quote that is never closed as a single-line value', () => {
+    const envPath = path.join(dir, '.env');
+    fs.writeFileSync(envPath, 'LONE="\nNEXT=1');
+
+    expect(parseEnvFile(envPath)).toEqual({ LONE: '"', NEXT: '1' });
+  });
+
+  it('parses a multi-line quoted value without inventing keys from its body', () => {
+    const envPath = path.join(dir, '.env');
+    fs.writeFileSync(
+      envPath,
+      [
+        'BEFORE=1',
+        'PRIVATE_KEY="-----BEGIN KEY-----',
+        'MIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf9Cnzj4p4WGeKLs1Pt8Qu',
+        'KUpRKfFLfRYC9AIKjbJTWit+CqvjWYzvQwECAwEAAQ==',
+        'NOT_A_KEY=inside the value',
+        '-----END KEY-----" # trailing comment',
+        'AFTER=2',
+      ].join('\r\n'),
+    );
+
+    expect(parseEnvFile(envPath)).toEqual({
+      BEFORE: '1',
+      PRIVATE_KEY: [
+        '-----BEGIN KEY-----',
+        'MIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf9Cnzj4p4WGeKLs1Pt8Qu',
+        'KUpRKfFLfRYC9AIKjbJTWit+CqvjWYzvQwECAwEAAQ==',
+        'NOT_A_KEY=inside the value',
+        '-----END KEY-----',
+      ].join('\n'),
+      AFTER: '2',
+    });
+  });
+
+  it('supports multi-line values in single quotes and backticks', () => {
+    const envPath = path.join(dir, '.env');
+    fs.writeFileSync(envPath, "A='line 1\nline 2'\nB=`x\ny`\nC=3");
+
+    expect(parseEnvFile(envPath)).toEqual({
+      A: 'line 1\nline 2',
+      B: 'x\ny',
+      C: '3',
     });
   });
 
