@@ -3,7 +3,7 @@ import path from 'path';
 import { isEnvIgnoredByGit, isGitRepo, findGitRoot } from './git.js';
 import { DEFAULT_GITIGNORE_ENV_PATTERNS } from '../config/constants.js';
 import type { FixResult } from '../config/types.js';
-import { parseEnvLine } from '../core/envLine.js';
+import { parseEnvEntries } from '../core/envLine.js';
 
 /**
  * Options for applying fixes to environment files
@@ -55,22 +55,20 @@ export function applyFixes(options: ApplyFixesOptions): {
     const eol = detectEol(raw);
     const lines = raw.split(eol);
     const seen = new Set<string>();
-    const newLines: string[] = [];
+    const removed = new Set<number>();
 
-    // Process from bottom to top, keeping last occurrence
-    for (let i = lines.length - 1; i >= 0; i--) {
-      const line = lines[i]!;
-
-      const key = parseEnvLine(line)?.key;
-      if (key !== undefined) {
-        if (duplicateSet.has(key)) {
-          if (seen.has(key)) continue; // Skip duplicate
-          seen.add(key);
-        }
+    // Process from bottom to top, keeping last occurrence. A removed entry
+    // takes all of its lines with it, so a multi-line value leaves no body behind.
+    for (const entry of parseEnvEntries(lines).reverse()) {
+      if (!duplicateSet.has(entry.key)) continue;
+      if (!seen.has(entry.key)) {
+        seen.add(entry.key);
+        continue;
       }
-      newLines.unshift(line);
+      for (let i = entry.startLine; i <= entry.endLine; i++) removed.add(i);
     }
 
+    const newLines = lines.filter((_, i) => !removed.has(i));
     fs.writeFileSync(envPath, newLines.join(eol));
     result.removedDuplicates = duplicateKeys;
   }

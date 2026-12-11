@@ -50,6 +50,17 @@ describe('detectEnvExpirations', () => {
     ]);
   });
 
+  it('never reads the body of a multi-line value as a key', () => {
+    fs.writeFileSync(
+      envPath,
+      '# @expire 2024-12-31\nCERT="line\n# @expire 2024-12-20\nINNER=x\n"\nAFTER=1\n',
+    );
+
+    expect(detectEnvExpirations(envPath)).toEqual([
+      { key: 'CERT', date: '2024-12-31', daysLeft: 30 },
+    ]);
+  });
+
   it('supports expire comment without @ symbol', () => {
     fs.writeFileSync(
       envPath,

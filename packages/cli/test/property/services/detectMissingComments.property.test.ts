@@ -49,7 +49,9 @@ function oracle(content: string): { key: string; line: number }[] {
 }
 
 const keyName = fc.stringMatching(/^[A-Z_][A-Z0-9_]{0,6}$/);
-const value = fc.stringMatching(/^[^\r\n#]{0,6}$/);
+// Values never open a quote, which would start a multi-line value (covered by
+// the unit tests) that this line-based oracle does not model.
+const value = fc.stringMatching(/^(?:[^\r\n#"'`][^\r\n#]{0,5})?$/);
 const lineArb = fc.oneof(
   keyName.map((k) => `${k}=`), // bare key (undocumented unless comment above)
   fc.tuple(keyName, value).map(([k, v]) => `${k}=${v}`),

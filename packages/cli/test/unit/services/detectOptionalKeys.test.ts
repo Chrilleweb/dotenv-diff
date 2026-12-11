@@ -26,6 +26,12 @@ describe('detectOptionalKeys', () => {
     expect(run('# @optional\nREDIS_URL=')).toEqual(['REDIS_URL']);
   });
 
+  it('ignores annotations and blank lines inside a multi-line value', () => {
+    expect(
+      run('# @optional\nCERT="line\n\n# @optional\nINNER=x\n"\nAFTER=1'),
+    ).toEqual(['CERT']);
+  });
+
   it('detects a key written with an export prefix', () => {
     expect(run('# @optional\nexport REDIS_URL=')).toEqual(['REDIS_URL']);
   });

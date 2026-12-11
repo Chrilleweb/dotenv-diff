@@ -63,6 +63,21 @@ describe('applyFixes', () => {
     expect(findDuplicateKeys(envPath)).toEqual([]);
   });
 
+  it('removes every line of a duplicated multi-line value', () => {
+    fs.writeFileSync(
+      envPath,
+      'CERT="old\nOLD_BODY=x\n"\nA=1\nCERT="new\nnew body\n"\n',
+    );
+    const duplicateKeys = findDuplicateKeys(envPath).map((d) => d.key);
+    expect(duplicateKeys).toEqual(['CERT']);
+
+    applyFixes({ envPath, missingKeys: [], duplicateKeys });
+
+    expect(fs.readFileSync(envPath, 'utf-8')).toBe(
+      'A=1\nCERT="new\nnew body\n"\n',
+    );
+  });
+
   it('treats `export KEY` and `KEY` as the same duplicate key', () => {
     fs.writeFileSync(envPath, 'export A=1\nB=2\nA=3\n');
     const duplicateKeys = findDuplicateKeys(envPath).map((d) => d.key);
