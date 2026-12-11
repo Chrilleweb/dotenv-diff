@@ -9,6 +9,7 @@
     "coverage": "turbo coverage",
     "dev": "turbo dev",
     "lint": "turbo lint",
+    "typecheck": "turbo typecheck",
     "prepare": "husky",
     "lint-staged": "lint-staged",
     "format": "turbo format",

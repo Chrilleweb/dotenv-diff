@@ -15,6 +15,9 @@
 .env
 .env.local
 
+# Turborepo
+.turbo/
+
 # Test & coverage
 coverage/
 .vitest/

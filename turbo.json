@@ -1,31 +1,32 @@
 {
   "$schema": "https://turborepo.org/schema.json",
+  "globalDependencies": [
+    "packages/@repo/*/*.{js,json}",
+    "eslint.config.js",
+    "prettier.config.js"
+  ],
   "tasks": {
     "build": {
-      "cache": false,
-      "persistent": true
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
     },
-    "dev": {
-      "cache": false,
-      "persistent": true
-    },
-    "format": {
-      "cache": false,
-      "persistent": true
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "outputs": []
     },
     "lint": {
-      "cache": false,
-      "persistent": true
+      "outputs": []
     },
     "test": {
-      "cache": false,
-      "persistent": true
+      "outputs": []
     },
     "coverage": {
-      "cache": false,
-      "persistent": true
+      "cache": false
     },
-    "lint-staged": {
+    "format": {
+      "cache": false
+    },
+    "dev": {
       "cache": false,
       "persistent": true
     }
