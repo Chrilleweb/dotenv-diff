@@ -851,4 +851,137 @@ const email = "user@example.com";
       });
     });
   });
+
+  describe('detectSecretsInSource - provider patterns', () => {
+    // Fake tokens are assembled at runtime so no token-shaped literal is
+    // committed (which secret scanners such as GitHub push protection flag).
+    const fake = (...parts: string[]): string => parts.join('');
+    const alnum = (n: number): string =>
+      'aB3dE5fG7hJ9kL1mN2pQ4rS6tU8vW0xY'.repeat(4).slice(0, n);
+
+    it.each([
+      ['GitHub OAuth token', fake('gho', '_', alnum(36))],
+      ['GitHub server-to-server token', fake('ghs', '_', alnum(36))],
+      ['GitHub user-to-server token', fake('ghu', '_', alnum(36))],
+      [
+        'GitHub fine-grained PAT',
+        fake('github', '_pat_', alnum(22), '_', alnum(59)),
+      ],
+      ['GitLab PAT', fake('glpat', '-', alnum(20))],
+      [
+        'Slack bot token',
+        fake('xoxb', '-', '1234567890123-', '1234567890123-', alnum(24)),
+      ],
+      [
+        'Slack user token',
+        fake('xoxp', '-', '1234567890123-', '1234567890123-', alnum(24)),
+      ],
+      ['OpenAI project key', fake('sk', '-proj-', alnum(48))],
+      ['Anthropic API key', fake('sk', '-ant-', 'api03-', alnum(40))],
+      ['npm token', fake('npm', '_', alnum(36))],
+      ['SendGrid API key', fake('SG', '.', alnum(22), '.', alnum(43))],
+      ['Stripe restricted key', fake('rk', '_live_', alnum(24))],
+    ])('flags a %s', (_name, token) => {
+      const findings = detectSecretsInSource(
+        'src/a.ts',
+        `const v = "${token}";`,
+      );
+
+      expect(findings).toHaveLength(1);
+      expect(findings[0]!.severity).toBe('high');
+      expect(findings[0]!.message).toBe('matches known provider key pattern');
+    });
+
+    it('does not match a Slack-like placeholder as a provider key', () => {
+      const source = `const v = "${fake('xoxb', '-your-bot-token-here')}";`;
+      const findings = detectSecretsInSource('src/a.ts', source);
+
+      expect(findings.filter((f) => f.severity === 'high')).toHaveLength(0);
+    });
+
+    it('does not flag an Ethereum address, which is public', () => {
+      const source =
+        'const wallet = "0x742d35Cc6634C0532925a3b844Bc454e4438f44e";';
+      const findings = detectSecretsInSource('src/a.ts', source);
+
+      expect(findings).toHaveLength(0);
+    });
+  });
+
+  describe('detectSecretsInSource - private keys', () => {
+    it.each([
+      'RSA PRIVATE KEY',
+      'EC PRIVATE KEY',
+      'DSA PRIVATE KEY',
+      'OPENSSH PRIVATE KEY',
+      'PRIVATE KEY',
+      'ENCRYPTED PRIVATE KEY',
+      'PGP PRIVATE KEY BLOCK',
+    ])('flags a "%s" PEM header', (label) => {
+      const source = `const key = \`-----BEGIN ${label}-----\`;`;
+      const findings = detectSecretsInSource('src/a.ts', source);
+
+      expect(findings).toHaveLength(1);
+      expect(findings[0]!.severity).toBe('high');
+      expect(findings[0]!.message).toBe('matches known provider key pattern');
+    });
+
+    it.each(['PUBLIC KEY', 'CERTIFICATE', 'RSA PUBLIC KEY'])(
+      'does not flag a public "%s" PEM header',
+      (label) => {
+        const source = `const pem = \`-----BEGIN ${label}-----\`;`;
+        const findings = detectSecretsInSource('src/a.ts', source);
+
+        expect(findings).toHaveLength(0);
+      },
+    );
+  });
+
+  describe('detectSecretsInSource - credentials in connection strings', () => {
+    it.each([
+      'postgres://admin:SuperSecretPass123@db.prod.internal:5432/app',
+      'mysql://app:Xk9#vB2qLm@mysql.example.net/app',
+      'mongodb+srv://svc:Qw3rTy9uIo@cluster0.ab1cd.mongodb.net/db',
+      'redis://:h7Gk2pLq9Zx@cache.internal:6379',
+      'amqp://worker:T0pS3cr3t!@rabbit.internal',
+    ])('flags %s', (url) => {
+      const findings = detectSecretsInSource(
+        'src/a.ts',
+        `const url = "${url}";`,
+      );
+
+      expect(findings).toHaveLength(1);
+      expect(findings[0]!.severity).toBe('high');
+      expect(findings[0]!.message).toBe('matches known provider key pattern');
+    });
+
+    it.each([
+      ['a localhost host', 'postgres://admin:S3cretPass@localhost:5432/app'],
+      ['a loopback host', 'postgres://admin:S3cretPass@127.0.0.1:5432/app'],
+      ['a placeholder password', 'postgres://user:password@db.internal/app'],
+      ['a default password', 'postgres://postgres:postgres@db:5432/app'],
+      ['an interpolated password', 'postgres://app:${DB_PASS}@db.internal/app'],
+      ['a template password', 'postgres://app:<password>@db.internal/app'],
+      ['a masked password', 'postgres://app:****@db.internal/app'],
+      ['no password', 'postgres://app@db.internal/app'],
+    ])('does not flag a connection string with %s', (_name, url) => {
+      const findings = detectSecretsInSource(
+        'src/a.ts',
+        `const url = "${url}";`,
+      );
+
+      expect(findings.filter((f) => f.severity === 'high')).toHaveLength(0);
+    });
+  });
+
+  describe('detectSecretsInSource - SRI hashes', () => {
+    it.each([
+      'const integrity = "sha384-oqVuAfXRKap7fdgcCY5uykM6+R9GqQ8K/uxy9rx7HNQlGYl1kPzQho1wx4JwY8wC";',
+      '<link rel="stylesheet" integrity="sha512-z3gLpd7yknf1YoNbCzqRKc4qyor8gaKU1qmn+CShxbuBusANI9QpRohGBreCFkKxLhei6S9CQXFEbbKuqLg0DA==" />',
+    ])('does not flag a subresource integrity hash: %s', (source) => {
+      const findings = detectSecretsInSource('src/a.tsx', source);
+
+      expect(findings).toHaveLength(0);
+    });
+  });
 });

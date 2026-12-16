@@ -1,5 +1,5 @@
 import {
-  PROVIDER_PATTERNS,
+  matchesKnownSecretPattern,
   determineEntropySeverity,
 } from './secretDetectors.js';
 import { shannonEntropyNormalized } from './entropy.js';
@@ -44,25 +44,20 @@ export function detectSecretsInExample(
       continue;
     }
 
-    // 2 — Check provider patterns (AWS, Stripe, GitHub, JWT etc.)
-    // Stop at the first match: a key should be reported at most once, otherwise
-    // a value that matches several patterns (or a pattern *and* the entropy
-    // check below) would surface the same key multiple times in the output.
-    let matchedPattern = false;
-    for (const rx of PROVIDER_PATTERNS) {
-      if (rx.test(value)) {
-        warnings.push({
-          key,
-          value,
-          file,
-          message: 'matches known provider key pattern',
-          severity: 'high',
-        });
-        matchedPattern = true;
-        break;
-      }
+    // 2 — Check known secret patterns (AWS, Stripe, GitHub, JWT, private keys,
+    // connection strings with a password etc.)
+    // A match skips the entropy check below: a key should be reported at most
+    // once, otherwise it would surface multiple times in the output.
+    if (matchesKnownSecretPattern(value)) {
+      warnings.push({
+        key,
+        value,
+        file,
+        message: 'matches known provider key pattern',
+        severity: 'high',
+      });
+      continue;
     }
-    if (matchedPattern) continue;
 
     // 3 — Check entropy (high randomness → real secret)
     if (value.length >= MIN_ENTROPY_LENGTH) {
