@@ -41,16 +41,96 @@ export const SUSPICIOUS_KEYS =
 export const PROVIDER_PATTERNS: RegExp[] = [
   /\bAKIA[0-9A-Z]{16}\b/, // AWS access key id
   /\bASIA[0-9A-Z]{16}\b/, // AWS temp key
-  /\bghp_[0-9A-Za-z]{30,}\b/, // GitHub token
+  /\bgh[pousr]_[0-9A-Za-z]{30,}\b/, // GitHub classic PAT, OAuth, user/server-to-server and refresh tokens
+  /\bgithub_pat_[0-9A-Za-z_]{22,}\b/, // GitHub fine-grained PAT
+  /\bglpat-[0-9A-Za-z_-]{20,}/, // GitLab PAT
   /\bsk_live_[0-9a-zA-Z]{24,}\b/, // Stripe live secret
   /\bsk_test_[0-9a-zA-Z]{24,}\b/, // Stripe test secret
+  /\brk_live_[0-9a-zA-Z]{24,}\b/, // Stripe live restricted key
   /\bAIza[0-9A-Za-z\-_]{20,}\b/, // Google API key
   /\bya29\.[0-9A-Za-z\-_]+\b/, // Google OAuth access token
   /\b[A-Za-z0-9_-]{21}:[A-Za-z0-9_-]{140}\b/, // Firebase token
-  /\b0x[a-fA-F0-9]{40}\b/, // Ethereum address
   /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/, // JWT token
   /\bAC[0-9a-fA-F]{32}\b/, // Twilio Account SID
+  /\bxox[abprs]-\d{8,}-[0-9A-Za-z-]{10,}/, // Slack token (numeric ids, so `xoxb-your-token` placeholders don't match)
+  /\bsk-proj-[0-9A-Za-z_-]{20,}/, // OpenAI project key
+  /\bsk-ant-[0-9A-Za-z_-]{20,}/, // Anthropic API key
+  /\bnpm_[0-9A-Za-z]{36}\b/, // npm access token
+  /\bSG\.[0-9A-Za-z_-]{22}\.[0-9A-Za-z_-]{43}\b/, // SendGrid API key
+  /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----/, // PEM / OpenSSH / PGP private key
 ];
+
+/**
+ * Matches a URL with inline credentials, capturing the password and host.
+ * fx: `postgres://user:pass@host:5432/db` → `pass`, `host`
+ * The username may be empty (`redis://:pass@host`).
+ */
+const CREDENTIAL_URL =
+  /\b[a-z][a-z0-9+.-]*:\/\/[^\s:@/"'`]*:([^\s@/"'`]+)@([^\s:/?#"'`]+)/gi;
+
+/** Hosts that only exist on the developer's machine. */
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i;
+
+/** Passwords that are documentation placeholders or well-known image defaults. */
+const PLACEHOLDER_PASSWORDS = new Set([
+  'admin',
+  'changeme',
+  'change_me',
+  'example',
+  'guest',
+  'mysql',
+  'pass',
+  'passwd',
+  'password',
+  'postgres',
+  'root',
+  'secret',
+  'test',
+]);
+
+/**
+ * Checks if a password from a connection string is a placeholder rather than
+ * a real credential: an interpolation (`${DB_PASS}`), a template (`<password>`),
+ * a mask (`****`, `xxxx`) or a well-known default such as `postgres`.
+ * @param password - The password part of the URL.
+ * @returns True if the password is a placeholder.
+ */
+function isPlaceholderPassword(password: string): boolean {
+  return (
+    /[<>{}$*%]/.test(password) ||
+    /^x+$/i.test(password) ||
+    PLACEHOLDER_PASSWORDS.has(password.toLowerCase())
+  );
+}
+
+/**
+ * Checks if a text contains a connection string with a real inline password,
+ * such as `postgres://admin:S3cret@db.prod.internal/app`. Local hosts and
+ * placeholder passwords are skipped, since dev setups are full of them.
+ * @param text - A source line or env value.
+ * @returns True if a non-placeholder credential URL is found.
+ */
+function hasCredentialUrl(text: string): boolean {
+  for (const [, password, host] of text.matchAll(CREDENTIAL_URL)) {
+    if (LOCAL_HOST.test(host!)) continue;
+    if (isPlaceholderPassword(password!)) continue;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Checks if a text contains a known secret: a provider key pattern, a private
+ * key or a connection string with an inline password.
+ * Shared by the source scanner and the example file scanner.
+ * @param text - A source line or env value.
+ * @returns True if a known secret pattern matches.
+ */
+export function matchesKnownSecretPattern(text: string): boolean {
+  return (
+    PROVIDER_PATTERNS.some((rx) => rx.test(text)) || hasCredentialUrl(text)
+  );
+}
 
 // Regex for detecting long literals worth scrutinizing. Built from the shared
 // MIN_ENTROPY_LENGTH so source and example files agree on what counts as long.
@@ -193,6 +273,7 @@ function looksHarmlessLiteral(s: string): boolean {
     /^\.{0,2}\//.test(s) || // relative paths
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s) || // UUID
     /^[0-9a-f]{32,128}$/i.test(s) || // MD5, SHA1, SHA256, etc.
+    /^sha(256|384|512)-[A-Za-z0-9+/]+={0,2}$/.test(s) || // subresource integrity hash
     /^[A-Za-z0-9+/_\-]{16,20}={0,2}$/.test(s) || // short base64
     /^[A-Za-z0-9+/_\-]*(_PUBLIC|_PRIVATE|VITE_|NEXT_PUBLIC|VUE_)[A-Za-z0-9+/_\-]*={0,2}$/.test(
       s,
@@ -447,17 +528,15 @@ export function detectSecretsInSource(
       }
     }
 
-    // 2) Provider patterns
-    for (const rx of PROVIDER_PATTERNS) {
-      if (rx.test(line)) {
-        findings.push({
-          file,
-          line: lineNo,
-          message: 'matches known provider key pattern',
-          snippet: line.trim().slice(0, SNIPPET_MAX_LENGTH),
-          severity: 'high',
-        });
-      }
+    // 2) Provider patterns, private keys and credentials in connection strings
+    if (matchesKnownSecretPattern(line)) {
+      findings.push({
+        file,
+        line: lineNo,
+        message: 'matches known provider key pattern',
+        snippet: line.trim().slice(0, SNIPPET_MAX_LENGTH),
+        severity: 'high',
+      });
     }
 
     // 3) High-entropy long literals
