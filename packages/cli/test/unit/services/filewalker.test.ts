@@ -107,6 +107,25 @@ describe('filewalker', () => {
       expect(result).toBe(true);
     });
 
+    it('matches ** patterns on the full path, not only the extension', () => {
+      const patterns = ['**/server/*.ts'];
+      expect(shouldInclude('a.ts', 'src/server/a.ts', patterns)).toBe(true);
+      expect(shouldInclude('a.ts', 'server/a.ts', patterns)).toBe(true);
+      expect(shouldInclude('b.ts', 'src/client/b.ts', patterns)).toBe(false);
+    });
+
+    it('matches ** patterns with an exact file name', () => {
+      const patterns = ['**/config.js'];
+      expect(shouldInclude('config.js', 'config.js', patterns)).toBe(true);
+      expect(shouldInclude('config.js', 'a/b/config.js', patterns)).toBe(true);
+      expect(shouldInclude('app.js', 'src/app.js', patterns)).toBe(false);
+    });
+
+    it('matches every file with **/*', () => {
+      expect(shouldInclude('a.ts', 'src/a.ts', ['**/*'])).toBe(true);
+      expect(shouldInclude('README', 'README', ['**/*'])).toBe(true);
+    });
+
     it('handles * patterns without **', () => {
       const result = shouldInclude('app.js', 'src/app.js', ['src/*.js']);
       expect(result).toBe(true);
@@ -223,6 +242,20 @@ describe('filewalker', () => {
     it('matches ** pattern', () => {
       const result = matchesGlobPattern('src/app.js', '**/*.js');
       expect(result).toBe(true);
+    });
+
+    it('lets **/ match zero directories', () => {
+      expect(matchesGlobPattern('app.js', '**/*.js')).toBe(true);
+      expect(matchesGlobPattern('server/a.ts', '**/server/*.ts')).toBe(true);
+      expect(matchesGlobPattern('src/server/a.ts', 'src/**/server/*.ts')).toBe(
+        true,
+      );
+    });
+
+    it('does not let **/ match part of a directory name', () => {
+      expect(matchesGlobPattern('src/myserver/a.ts', '**/server/*.ts')).toBe(
+        false,
+      );
     });
 
     it('matches * pattern', () => {
