@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.6.2
+
+### Patch Changes
+
+- b942e1f: fix: `**` patterns in `--files`, `--include-files` and `--exclude-files` now match the full path. `**/server/*.ts` no longer matches every `.ts` file, `**/*` matches all files and `**/` also matches zero directories.
+- 6837b49: Support multiline quoted values (fx PEM keys) in .env files.
+- d461a63: fix: improve secret detection.
+
 ## 3.6.1
 
 ### Patch Changes
