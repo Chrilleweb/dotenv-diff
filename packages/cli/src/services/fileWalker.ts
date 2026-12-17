@@ -251,12 +251,9 @@ export function shouldInclude(
   }
 
   return patterns.some((pattern) => {
-    if (pattern.startsWith('**')) {
-      // Handle **/*.ext patterns
-      const ext = pattern.substring(pattern.lastIndexOf('.'));
-      return fileName.endsWith(ext);
-    } else if (pattern.includes('*')) {
-      // Simple glob pattern matching
+    if (pattern.includes('*')) {
+      // Glob pattern, matched against the whole relative path so directory
+      // parts such as `**/server/*.ts` are honoured, not just the extension
       return matchesGlobPattern(relativePath, pattern);
     } else {
       // Exact match or extension
@@ -337,12 +334,17 @@ function compileGlob(pattern: string): RegExp {
   if (cached) return cached;
 
   const normalized = pattern.replace(/\\/g, '/');
+  // `**/` matches zero or more whole directories, so `**/a.ts` also matches a
+  // root-level `a.ts`. `?` is replaced before the placeholders are expanded,
+  // because the expansion of `**/` itself contains a `?`.
   const regexBody = normalized
     .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*\*\//g, '___DSS___')
     .replace(/\*\*/g, '___DS___')
     .replace(/\*/g, '[^/]*')
-    .replace(/___DS___/g, '.*')
-    .replace(/\?/g, '[^/]');
+    .replace(/\?/g, '[^/]')
+    .replace(/___DSS___/g, '(?:.*/)?')
+    .replace(/___DS___/g, '.*');
 
   const re = new RegExp(`^${regexBody}$`);
   globRegexCache.set(pattern, re);

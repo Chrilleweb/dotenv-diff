@@ -149,4 +149,34 @@ describe('detectSecretsInExample', () => {
       expect(inExample!.severity).toBe(inCode!.severity);
     });
   });
+
+  it('detects a private key in a multi-line value', () => {
+    const warnings = detectSecretsInExample({
+      PRIVATE_KEY:
+        '-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----',
+    });
+
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]!.severity).toBe('high');
+    expect(warnings[0]!.message).toBe('matches known provider key pattern');
+  });
+
+  it('detects a real password in a connection string', () => {
+    const warnings = detectSecretsInExample({
+      DATABASE_URL:
+        'postgres://admin:SuperSecretPass123@db.prod.internal:5432/app',
+    });
+
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]!.severity).toBe('high');
+  });
+
+  it('skips typical placeholder connection strings', () => {
+    const warnings = detectSecretsInExample({
+      DATABASE_URL: 'postgres://user:password@localhost:5432/mydb',
+      REDIS_URL: 'redis://default:changeme@redis:6379',
+    });
+
+    expect(warnings).toHaveLength(0);
+  });
 });
