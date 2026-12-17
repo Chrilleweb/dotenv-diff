@@ -1,5 +1,21 @@
 # Changelog
 
+<!-- changesets: globstar-patterns.md,multiline-values.md,secret-detection-patterns.md -->
+## 2026-12-17
+
+### Highlights
+- fix: `**` patterns in `--files`, `--include-files` and `--exclude-files` now match the full path. `**/server/*.ts` no longer matches every `.ts` file, `**/*` matches all files and `**/` also matches zero directories.
+- Support multiline quoted values (fx PEM keys) in .env files.
+- fix: improve secret detection.
+
+### Package Releases
+- dotenv-diff: patch
+
+### Full Changelog
+Package | Release type
+--- | ---
+dotenv-diff | patch
+
 <!-- changesets: fix-export-prefix.md,fix-inline-comments.md -->
 ## 2026-12-01
 
