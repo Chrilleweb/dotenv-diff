@@ -8,11 +8,13 @@ import { runInit } from '../../../src/commands/init.js';
 vi.mock('../../../src/ui/shared/printInitStatus.js', () => ({
   printInitSuccess: vi.fn(),
   printInitExists: vi.fn(),
+  printInitError: vi.fn(),
 }));
 
 import {
   printInitSuccess,
   printInitExists,
+  printInitError,
 } from '../../../src/ui/shared/printInitStatus.js';
 
 describe('runInit', () => {
@@ -33,14 +35,14 @@ describe('runInit', () => {
   it('does nothing and warns if config file already exists', async () => {
     fs.writeFileSync(path.join(cwd, configFile), '{}');
 
-    await runInit();
+    await expect(runInit()).resolves.toEqual({ exitWithError: false });
 
     expect(printInitExists).toHaveBeenCalledWith(path.resolve(configFile));
     expect(printInitSuccess).not.toHaveBeenCalled();
   });
 
   it('creates default config file when missing', async () => {
-    await runInit();
+    await expect(runInit()).resolves.toEqual({ exitWithError: false });
 
     const configPath = path.join(cwd, configFile);
     expect(fs.existsSync(configPath)).toBe(true);
@@ -57,18 +59,20 @@ describe('runInit', () => {
     expect(printInitSuccess).toHaveBeenCalledWith(path.resolve(configFile));
   });
 
-  it('handles failure to create dotenv-diff.config.json', async () => {
+  it('reports an error and fails when the config cannot be written', async () => {
     const writeSpy = vi
       .spyOn(fs.promises, 'writeFile')
       .mockRejectedValueOnce(new Error('disk full'));
 
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(runInit()).resolves.toEqual({ exitWithError: true });
 
-    await expect(runInit()).resolves.not.toThrow();
-
-    expect(errorSpy).toHaveBeenCalled();
+    const configPath = path.resolve(configFile);
+    expect(printInitError).toHaveBeenCalledWith(
+      configPath,
+      expect.objectContaining({ message: 'disk full' }),
+    );
+    expect(printInitSuccess).not.toHaveBeenCalled();
 
     writeSpy.mockRestore();
-    errorSpy.mockRestore();
   });
 });

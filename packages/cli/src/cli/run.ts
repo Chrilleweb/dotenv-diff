@@ -54,8 +54,8 @@ export async function run(program: Command): Promise<void> {
 
   // Handle --explain flag
   if (opts.explain) {
-    await explainKey({ ...opts, key: opts.explain });
-    setExitCode(false);
+    const { exitWithError } = await explainKey({ ...opts, key: opts.explain });
+    setExitCode(exitWithError);
     return;
   }
 
@@ -281,7 +281,8 @@ function buildCompareOptions(
 async function handleInitFlag(cliOptions: RawOptions): Promise<boolean> {
   if (cliOptions.init) {
     const { runInit } = await import('../commands/init.js');
-    await runInit();
+    const { exitWithError } = await runInit();
+    setExitCode(exitWithError);
     return true;
   }
   return false;
