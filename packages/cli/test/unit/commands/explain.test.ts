@@ -215,4 +215,62 @@ describe('explainKey', () => {
       }),
     );
   });
+
+  describe('exit result', () => {
+    const usage = {
+      variable: 'API_KEY',
+      file: 'src/a.ts',
+      line: 1,
+      column: 1,
+      pattern: 'process.env',
+      context: '',
+    };
+
+    function defineKey(): void {
+      readdirSyncSpy.mockReturnValue(['.env'] as never);
+      mockParseEnvFile.mockReturnValue({ API_KEY: 'x' });
+    }
+
+    it('fails when the key is not defined in any env file', async () => {
+      const result = await explainKey(baseOpts());
+      expect(result).toEqual({ exitWithError: true });
+    });
+
+    it('succeeds when the key is defined and used', async () => {
+      defineKey();
+      mockScanCodebase.mockResolvedValue({ used: [usage] });
+
+      const result = await explainKey(baseOpts());
+      expect(result).toEqual({ exitWithError: false });
+    });
+
+    it('treats an unused key as a warning that only fails with --strict', async () => {
+      defineKey();
+
+      expect(await explainKey(baseOpts())).toEqual({ exitWithError: false });
+      expect(await explainKey(baseOpts({ strict: true }))).toEqual({
+        exitWithError: true,
+      });
+    });
+
+    it('fails a duplicated key with --strict unless duplicates are allowed', async () => {
+      defineKey();
+      mockScanCodebase.mockResolvedValue({ used: [usage] });
+      mockFindDuplicateKeys.mockReturnValue([{ key: 'API_KEY', count: 2 }]);
+
+      expect(await explainKey(baseOpts({ strict: true }))).toEqual({
+        exitWithError: true,
+      });
+      expect(
+        await explainKey(baseOpts({ strict: true, allowDuplicates: true })),
+      ).toEqual({ exitWithError: false });
+    });
+
+    it('never fails for an ignored key, even when missing and strict', async () => {
+      const result = await explainKey(
+        baseOpts({ ignore: ['API_KEY'], strict: true }),
+      );
+      expect(result).toEqual({ exitWithError: false });
+    });
+  });
 });

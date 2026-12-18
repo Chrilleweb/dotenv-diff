@@ -148,11 +148,27 @@ describe('run', () => {
       getOptionValueSource: vi.fn(() => 'cli'),
       opts: vi.fn(() => ({ init: true })),
     } as unknown as Command;
+    mockRunInit.mockResolvedValue({ exitWithError: false });
 
     await run(program);
 
     expect(mockRunInit).toHaveBeenCalledOnce();
     expect(mockSetupGlobalConfig).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(0);
+    expect(exitSpy).not.toHaveBeenCalled();
+  });
+
+  it('exits with code 1 when --init fails to write the config', async () => {
+    const program = {
+      parse: vi.fn(),
+      getOptionValueSource: vi.fn(() => 'cli'),
+      opts: vi.fn(() => ({ init: true })),
+    } as unknown as Command;
+    mockRunInit.mockResolvedValue({ exitWithError: true });
+
+    await run(program);
+
+    expect(process.exitCode).toBe(1);
     expect(exitSpy).not.toHaveBeenCalled();
   });
 
@@ -520,7 +536,7 @@ describe('run', () => {
     mockNormalizeOptions.mockReturnValue(
       createBaseOptions({ explain: 'MY_KEY' }),
     );
-    mockExplainKey.mockResolvedValue(undefined);
+    mockExplainKey.mockResolvedValue({ exitWithError: false });
 
     await run(program);
 
@@ -530,6 +546,24 @@ describe('run', () => {
     );
     expect(mockScanUsage).not.toHaveBeenCalled();
     expect(process.exitCode).toBe(0);
+    expect(exitSpy).not.toHaveBeenCalled();
+  });
+
+  it('exits with code 1 when explainKey reports an error', async () => {
+    const program = {
+      parse: vi.fn(),
+      getOptionValueSource: vi.fn(() => 'cli'),
+      opts: vi.fn(() => ({ explain: 'MISSING_KEY' })),
+    } as unknown as Command;
+
+    mockNormalizeOptions.mockReturnValue(
+      createBaseOptions({ explain: 'MISSING_KEY' }),
+    );
+    mockExplainKey.mockResolvedValue({ exitWithError: true });
+
+    await run(program);
+
+    expect(process.exitCode).toBe(1);
     expect(exitSpy).not.toHaveBeenCalled();
   });
 
@@ -543,7 +577,7 @@ describe('run', () => {
     mockNormalizeOptions.mockReturnValue(
       createBaseOptions({ explain: 'DB_URL', json: true }),
     );
-    mockExplainKey.mockResolvedValue(undefined);
+    mockExplainKey.mockResolvedValue({ exitWithError: false });
 
     await run(program);
 

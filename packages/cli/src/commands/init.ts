@@ -1,21 +1,23 @@
 import fs from 'fs';
 import path from 'path';
+import type { ExitResult } from '../config/types.js';
 import {
   printInitSuccess,
   printInitExists,
+  printInitError,
 } from '../ui/shared/printInitStatus.js';
 
 /**
  * Creates a default dotenv-diff.config.json in the current directory if it doesn't exist.
  * If the file already exists, it notifies the user and does nothing.
- * @returns void
+ * @returns Whether the process should exit with an error (writing the file failed)
  */
-export async function runInit(): Promise<void> {
+export async function runInit(): Promise<ExitResult> {
   const configPath = path.resolve('dotenv-diff.config.json');
 
   if (fs.existsSync(configPath)) {
     printInitExists(configPath);
-    return;
+    return { exitWithError: false };
   }
 
   const defaultConfig = {
@@ -33,7 +35,9 @@ export async function runInit(): Promise<void> {
     );
 
     printInitSuccess(configPath);
+    return { exitWithError: false };
   } catch (err) {
-    console.error('Failed to create dotenv-diff.config.json:', err);
+    printInitError(configPath, err);
+    return { exitWithError: true };
   }
 }

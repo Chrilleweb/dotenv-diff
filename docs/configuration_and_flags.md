@@ -558,6 +558,8 @@ The output shows:
 - **Used in** — file paths and line numbers where the key is referenced in the codebase
 - **Checks** — a checklist of whether the key is defined, used, duplicated, and/or ignored
 
+Exits with code `1` when the key is not defined in any env file. An unused or duplicated key is a warning and only exits with `1` under [`--strict`](#--strict) (duplicates are skipped with `--allow-duplicates`). A key matched by `--ignore` / `--ignore-regex` never fails.
+
 Use `--json` together with `--explain` to get the result as structured JSON:
 
 ```bash

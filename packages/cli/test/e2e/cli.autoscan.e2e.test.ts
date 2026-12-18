@@ -235,6 +235,21 @@ describe('no-flag autoscan', () => {
       ignoreUrls: ['https://example.com'],
     });
   });
+  it('--explain exits with 1 when the key is not defined in any env file', () => {
+    const cwd = tmpDir();
+    fs.writeFileSync(path.join(cwd, '.env'), 'OTHER=1\n');
+    fs.writeFileSync(
+      path.join(cwd, 'index.js'),
+      'console.log(process.env.API_KEY);\n',
+    );
+
+    const missing = runCli(cwd, ['--explain', 'API_KEY']);
+    expect(missing.status).toBe(1);
+
+    fs.writeFileSync(path.join(cwd, '.env'), 'API_KEY=1\n');
+    const defined = runCli(cwd, ['--explain', 'API_KEY']);
+    expect(defined.status).toBe(0);
+  });
   it('--init when config file already exists will do nothing and notify user', () => {
     const cwd = tmpDir();
 

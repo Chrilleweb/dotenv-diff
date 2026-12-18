@@ -487,6 +487,17 @@ const token = "AKIAIOSFODNN7EXAMPLE";
       expect(findings[0]!.severity).toBe('high');
     });
 
+    it('keeps the first finding when a later one on the same line has equal severity', () => {
+      // Two HTTPS URLs on one line each produce a low finding with the same
+      // dedup key → the second is not higher, so the first is kept.
+      const source =
+        'const a = "https://api.one.io/v1", b = "https://api.two.io/v2";';
+      const findings = detectSecretsInSource('src/config.ts', source);
+
+      expect(findings).toHaveLength(1);
+      expect(findings[0]!.severity).toBe('low');
+    });
+
     it('skips finding when attribute name is a harmless UI prop like "name" or "label" (line 344)', () => {
       // SUSPICIOUS_KEYS fires because the value contains "secret", but attrName is "name"
       // which matches HARMLESS_UI_ATTRIBUTE_NAMES → continue, no finding emitted.

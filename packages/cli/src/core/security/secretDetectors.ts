@@ -105,8 +105,8 @@ function isPlaceholderPassword(password: string): boolean {
 
 /**
  * Checks if a text contains a connection string with a real inline password,
- * such as `postgres://admin:S3cret@db.prod.internal/app`. Local hosts and
- * placeholder passwords are skipped, since dev setups are full of them.
+ * i.e. `scheme://user:password@host/...` pointing at a non-local host. Local
+ * hosts and placeholder passwords are skipped, since dev setups are full of them.
  * @param text - A source line or env value.
  * @returns True if a non-placeholder credential URL is found.
  */
