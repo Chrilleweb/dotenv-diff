@@ -52,29 +52,22 @@ export async function run(program: Command): Promise<void> {
   // set up global config (e.g. chalk for noColor)
   setupGlobalConfig(opts);
 
-  // Handle --explain flag
-  if (opts.explain) {
-    const { exitWithError } = await explainKey({ ...opts, key: opts.explain });
-    setExitCode(exitWithError);
-    return;
-  }
-
-  // Handle --matrix flag
-  if (opts.matrix) {
-    const { exitWithError } = await runMatrix({
-      ...opts,
-      files: opts.matrixFiles,
-    });
-    setExitCode(exitWithError);
-    return;
-  }
-
-  // Route to appropriate command and handle exit
-  const exitWithError = opts.compare
-    ? await runCompareMode(opts)
-    : await runScanMode(opts);
-
+  // Route to the selected command and set the exit code once
+  const { exitWithError } = await runCommand(opts);
   setExitCode(exitWithError);
+}
+
+/**
+ * Run the command selected by the options:
+ * --explain, --matrix, --compare, or scan mode (default).
+ * @param opts - Normalized options
+ * @returns Whether to exit with an error code
+ */
+async function runCommand(opts: Options): Promise<ExitResult> {
+  if (opts.explain) return explainKey({ ...opts, key: opts.explain });
+  if (opts.matrix) return runMatrix({ ...opts, files: opts.matrixFiles });
+  if (opts.compare) return runCompareMode(opts);
+  return runScanMode(opts);
 }
 
 /**
@@ -109,14 +102,12 @@ function setExitCode(exitWithError: boolean): void {
  * @param opts - Normalized options
  * @returns Whether to exit with an error code
  */
-async function runScanMode(opts: Options): Promise<boolean> {
-  const { exitWithError } = await scanUsage({
+async function runScanMode(opts: Options): Promise<ExitResult> {
+  return scanUsage({
     ...opts,
     envPath: resolveEnvPath(opts.envFlag),
     examplePath: opts.exampleFlag,
   });
-
-  return exitWithError;
 }
 
 /**
@@ -124,14 +115,14 @@ async function runScanMode(opts: Options): Promise<boolean> {
  * @param opts - Normalized options
  * @returns Whether to exit with an error code
  */
-async function runCompareMode(opts: Options): Promise<boolean> {
+async function runCompareMode(opts: Options): Promise<ExitResult> {
   // Handle direct file comparison (both --env and --example specified)
   if (opts.envFlag && opts.exampleFlag) {
-    return await runDirectFileComparison(opts);
+    return runDirectFileComparison(opts);
   }
 
   // Handle auto-discovery comparison
-  return await runAutoDiscoveryComparison(opts);
+  return runAutoDiscoveryComparison(opts);
 }
 
 /**
@@ -139,11 +130,11 @@ async function runCompareMode(opts: Options): Promise<boolean> {
  * @param opts - Normalized options
  * @returns Whether to exit with an error code
  */
-async function runDirectFileComparison(opts: Options): Promise<boolean> {
+async function runDirectFileComparison(opts: Options): Promise<ExitResult> {
   // Type guard ensures both flags are defined
   if (!opts.envFlag || !opts.exampleFlag) {
     outputResults([], opts);
-    return true; // exitWithError
+    return { exitWithError: true };
   }
 
   const envExists = fs.existsSync(opts.envFlag);
@@ -158,13 +149,13 @@ async function runDirectFileComparison(opts: Options): Promise<boolean> {
     );
     if (result.shouldExit) {
       outputResults([], opts);
-      return result.exitWithError;
+      return { exitWithError: result.exitWithError };
     }
   }
 
   // Perform comparison
   const report: CompareJsonEntry[] = [];
-  const { exitWithError } = await compareMany(
+  const result = await compareMany(
     [
       {
         envName: path.basename(opts.envFlag),
@@ -176,7 +167,7 @@ async function runDirectFileComparison(opts: Options): Promise<boolean> {
   );
 
   outputResults(report, opts);
-  return exitWithError;
+  return result;
 }
 
 /**
@@ -184,7 +175,7 @@ async function runDirectFileComparison(opts: Options): Promise<boolean> {
  * @param opts - Normalized options
  * @returns Whether to exit with an error code
  */
-async function runAutoDiscoveryComparison(opts: Options): Promise<boolean> {
+async function runAutoDiscoveryComparison(opts: Options): Promise<ExitResult> {
   // Discover available env files
   const discovery = discoverEnvFiles({
     cwd: opts.cwd,
@@ -204,19 +195,16 @@ async function runAutoDiscoveryComparison(opts: Options): Promise<boolean> {
 
   if (initResult.shouldExit) {
     outputResults([], opts);
-    return initResult.exitCode !== 0;
+    return { exitWithError: initResult.exitCode !== 0 };
   }
 
   // Compare all discovered pairs
   const pairs = envPairing(discovery);
   const report: CompareJsonEntry[] = [];
-  const { exitWithError } = await compareMany(
-    pairs,
-    buildCompareOptions(opts, report),
-  );
+  const result = await compareMany(pairs, buildCompareOptions(opts, report));
 
   outputResults(report, opts);
-  return exitWithError;
+  return result;
 }
 
 /**
