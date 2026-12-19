@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';

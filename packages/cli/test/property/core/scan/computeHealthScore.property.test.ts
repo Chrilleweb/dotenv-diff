@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { ScanResult } from '../../../../src/config/types.js';
 import { computeHealthScore } from '../../../../src/core/scan/computeHealthScore.js';
 import { makeScanResult } from '../../../utils/scan-helpers.js';

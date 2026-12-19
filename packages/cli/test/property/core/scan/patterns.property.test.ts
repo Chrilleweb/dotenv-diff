@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import {
   ENV_PATTERNS,
   DOCKER_COMPOSE_PATTERNS,
