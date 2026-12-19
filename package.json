@@ -43,7 +43,7 @@
     "lint-staged": "^17.7.0",
     "prettier": "^3.10.3",
     "turbo": "^2.11.17",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.30.1"
