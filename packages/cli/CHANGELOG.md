@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.6.3
+
+### Patch Changes
+
+- 2007e2c: explain flag exit code
+
 ## 3.6.2
 
 ### Patch Changes
