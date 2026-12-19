@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import type { EnvUsage, Framework } from '../../../../src/config/types.js';
 import { validateUsages } from '../../../../src/core/frameworks/frameworkValidator.js';
 import { FRAMEWORKS } from '../../../../src/core/frameworks/registry.js';
