@@ -105,6 +105,7 @@ function createBaseOptions(overrides: Partial<Options> = {}): Options {
     matrix: false,
     matrixFiles: [],
     suggest: true,
+    githubAnnotations: false,
     ...overrides,
   };
 }

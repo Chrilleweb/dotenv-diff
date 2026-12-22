@@ -1,0 +1,49 @@
+name: 'dotenv-diff'
+description: 'Find missing, unused and misused environment variables, with annotations directly on the pull request diff.'
+author: 'Chrilleweb'
+
+branding:
+  icon: 'check-circle'
+  color: 'green'
+
+inputs:
+  version:
+    description: 'dotenv-diff version to run from npm (e.g. "3.7.0"), or an absolute path to a packed .tgz. Defaults to the latest release.'
+    required: false
+    default: 'latest'
+  working-directory:
+    description: 'Directory to run the scan in, relative to the repository root.'
+    required: false
+    default: '.'
+  args:
+    description: 'Extra CLI flags, separated by spaces (e.g. "--example .env.example --strict"). Values cannot contain spaces.'
+    required: false
+    default: ''
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run dotenv-diff
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      # Inputs go through env vars, never ${{ }} inside the script, to avoid script injection
+      env:
+        DOTENV_DIFF_VERSION: ${{ inputs.version }}
+        DOTENV_DIFF_ARGS: ${{ inputs.args }}
+      run: |
+        node_major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
+        if [ "$node_major" -lt 22 ]; then
+          echo "::error title=dotenv-diff::Node.js 22 or newer is required (found $(node -v 2>/dev/null || echo none)). Add actions/setup-node before this action."
+          exit 1
+        fi
+
+        # A path to a packed tarball is used as-is (lets this repo test unreleased builds)
+        case "$DOTENV_DIFF_VERSION" in
+          *.tgz) package="$DOTENV_DIFF_VERSION" ;;
+          *) package="dotenv-diff@${DOTENV_DIFF_VERSION}" ;;
+        esac
+
+        # Split args on spaces, but never expand globs like '../../packages/**/*'
+        set -f
+        # shellcheck disable=SC2086
+        npx --yes --package="$package" dotenv-diff --ci --github-annotations $DOTENV_DIFF_ARGS

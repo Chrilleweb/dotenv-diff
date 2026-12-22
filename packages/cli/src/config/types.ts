@@ -126,6 +126,7 @@ export interface RawOptions {
   explain?: string;
   matrix?: boolean | string[];
   suggest?: boolean;
+  githubAnnotations?: boolean;
 }
 
 /**
@@ -176,6 +177,7 @@ export interface Options {
   matrix: boolean;
   matrixFiles: string[];
   suggest: boolean;
+  githubAnnotations: boolean;
 }
 
 export type EnvPatternName =
@@ -285,6 +287,7 @@ export interface ScanUsageOptions
       | 'listAll'
       | 'baseline'
       | 'suggest'
+      | 'githubAnnotations'
     > {
   /** Env file to compare against (--env, or .env if it exists) */
   envPath: string | undefined;

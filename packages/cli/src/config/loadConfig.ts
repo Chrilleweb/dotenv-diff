@@ -60,6 +60,7 @@ const KNOWN_CONFIG_KEYS: Record<keyof RawOptions, ConfigValueKind> = {
   explain: 'string',
   matrix: 'booleanOrStringArray',
   suggest: 'boolean',
+  githubAnnotations: 'boolean',
 };
 
 /**

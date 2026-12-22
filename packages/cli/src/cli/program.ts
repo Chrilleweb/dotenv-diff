@@ -146,6 +146,10 @@ export function createProgram() {
       .option('--json', 'Output results in JSON format')
       .option('--color', 'Force colored output')
       .option('--no-color', 'Disable colored output')
+      .option(
+        '--github-annotations',
+        'Emit GitHub Actions annotations for scan findings',
+      )
       .option('--show-stats', 'Show statistics')
       .option('--no-show-stats', 'Do not show statistics')
 
