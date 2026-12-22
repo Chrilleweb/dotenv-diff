@@ -60,6 +60,7 @@ export function normalizeOptions(raw: RawOptions): Options {
   const commentWarnings = toBool(raw.commentWarnings);
   const driftWarnings = raw.driftWarnings !== false;
   const suggest = raw.suggest !== false;
+  const githubAnnotations = toBool(raw.githubAnnotations);
   const listAll = toBool(raw.listAll);
   const explain =
     typeof raw.explain === 'string' ? raw.explain.trim() : undefined;
@@ -114,6 +115,7 @@ export function normalizeOptions(raw: RawOptions): Options {
     matrix,
     matrixFiles,
     suggest,
+    githubAnnotations,
   };
 }
 
