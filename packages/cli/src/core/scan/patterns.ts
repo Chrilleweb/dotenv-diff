@@ -235,13 +235,14 @@ export const ENV_PATTERNS: Pattern[] = [
     },
   },
 
-  // SvelteKit static named imports
+  // SvelteKit static named imports (single, multiple, aliased, multiline)
   // import { SECRET } from '$env/static/private';
-  // import { PUBLIC_URL } from '$env/static/public';
+  // import { PUBLIC_URL, OTHER_KEY as other } from '$env/static/public';
   {
     name: 'sveltekit' as const,
     regex:
-      /import\s*\{\s*([A-Z_][A-Z0-9_]*)\s*\}\s*from\s*['"]\$env\/static\/(?:private|public)['"]/g,
+      /import\s*\{([^}]*)\}\s*from\s*['"]\$env\/static\/(?:private|public)['"]/g,
+    processor: (match) => parseNamedImports(match[1]),
   },
 
   // SvelteKit 3 named imports (single, multiple, aliased, multiline)
@@ -302,12 +303,16 @@ export const ENV_PATTERNS: Pattern[] = [
     },
   },
 
-  // named import from dynamic is invalid in SvelteKit
-  // import { env } from '$env/dynamic/private';
+  // named import of a variable from dynamic is invalid in SvelteKit
+  // (only `env` may be imported, and it is not an UPPER_SNAKE_CASE name, so
+  // parseNamedImports drops it — including `env as alias`)
+  // import { SECRET } from '$env/dynamic/private';
+  // import { env, SECRET, OTHER as other } from '$env/dynamic/public';
   {
     name: 'sveltekit' as const,
     regex:
-      /import\s*\{\s*([A-Z_][A-Z0-9_]*)\s*\}\s*from\s*['"]\$env\/dynamic\/(?:private|public)['"]/g,
+      /import\s*\{([^}]*)\}\s*from\s*['"]\$env\/dynamic\/(?:private|public)['"]/g,
+    processor: (match) => parseNamedImports(match[1]),
   },
 
   // default import from any $env module is invalid in SvelteKit

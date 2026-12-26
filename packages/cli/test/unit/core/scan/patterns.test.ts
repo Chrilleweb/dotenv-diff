@@ -426,6 +426,39 @@ describe('scanFile - Pattern Detection', () => {
       expect(result).toHaveLength(1);
       expect(result[0]).toMatchObject({ variable: 'SECRET_KEY' });
     });
+
+    it('detects multiple names in one import', () => {
+      const code = "import { API_KEY, DB_URL } from '$env/static/private';";
+      const result = scanFile('test.ts', code, baseOpts);
+
+      expect(result.map((r) => r.variable)).toEqual(['API_KEY', 'DB_URL']);
+      expect(result.every((r) => r.pattern === 'sveltekit')).toBe(true);
+    });
+
+    it('detects multiline imports with aliases and type modifiers', () => {
+      const code = `import {
+  PUBLIC_A,
+  PUBLIC_B as b,
+  type PUBLIC_C,
+} from '$env/static/public';`;
+      const result = scanFile('test.ts', code, baseOpts);
+
+      expect(result.map((r) => r.variable)).toEqual([
+        'PUBLIC_A',
+        'PUBLIC_B',
+        'PUBLIC_C',
+      ]);
+    });
+
+    it('reports every name with the file imports attached', () => {
+      const code = "import { KEY_ONE, KEY_TWO } from '$env/static/private';";
+      const result = scanFile('test.ts', code, baseOpts);
+
+      expect(result).toHaveLength(2);
+      for (const usage of result) {
+        expect(usage.imports).toContain('$env/static/private');
+      }
+    });
   });
 
   describe('SvelteKit 3 $app/env imports', () => {
@@ -542,6 +575,36 @@ export const variables = defineEnvVars({
         variable: 'PUBLIC_KEY',
         pattern: 'sveltekit',
       });
+    });
+
+    it('detects every name in a multi-name import', () => {
+      const code = "import { SECRET_A, SECRET_B } from '$env/dynamic/private';";
+      const result = scanFile('test.ts', code, baseOpts);
+
+      expect(result.map((r) => r.variable)).toEqual(['SECRET_A', 'SECRET_B']);
+      for (const usage of result) {
+        expect(usage.imports).toContain('$env/dynamic/private');
+      }
+    });
+
+    it('detects variables next to env in a multiline import', () => {
+      const code = `import {
+  env,
+  PUBLIC_A,
+  PUBLIC_B as b,
+} from '$env/dynamic/public';`;
+      const result = scanFile('test.ts', code, baseOpts);
+
+      expect(result.map((r) => r.variable)).toEqual(['PUBLIC_A', 'PUBLIC_B']);
+    });
+
+    it('does not report the valid env import itself', () => {
+      for (const code of [
+        "import { env } from '$env/dynamic/private';",
+        "import { env as privateEnv } from '$env/dynamic/private';",
+      ]) {
+        expect(scanFile('test.ts', code, baseOpts)).toEqual([]);
+      }
     });
   });
 
