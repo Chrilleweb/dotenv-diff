@@ -35,15 +35,15 @@
     "@repo/vitest": "workspace:*",
     "@types/node": "^26.6.12",
     "@types/prompts": "^2.4.9",
-    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
     "@typescript-eslint/parser": "^8.76.0",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.17.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.7.0",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
     "turbo": "^2.11.17",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.30.1"
