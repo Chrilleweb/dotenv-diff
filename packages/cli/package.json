@@ -73,6 +73,7 @@
   "dependencies": {
     "chalk": "6.0.1",
     "commander": "^15.1.0",
+    "oxc-parser": "^0.164.0",
     "prompts": "^2.4.2"
   },
   "devDependencies": {

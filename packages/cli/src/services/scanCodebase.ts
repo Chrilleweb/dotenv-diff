@@ -11,6 +11,9 @@ import {
 } from '../core/security/secretDetectors.js';
 import { DEFAULT_EXCLUDE_PATTERNS } from '../core/scan/patterns.js';
 import { scanFile } from '../core/scan/scanFile.js';
+import { scanFileAst } from '../core/scan/ast/scanFileAst.js';
+import { loadAstScanner } from './loadAstScanner.js';
+import { printAstUnavailableWarning } from '../ui/shared/printOptionErrors.js';
 import { detectConfigSchemaKeys } from '../core/scan/detectConfigSchemaKeys.js';
 import { createConcurrencyLimit } from '../core/helpers/concurrencyLimit.js';
 import { findFiles } from './fileWalker.js';
@@ -34,12 +37,19 @@ export async function scanCodebase(opts: ScanOptions): Promise<ScanResult> {
 
   const limit = createConcurrencyLimit(FILE_CONCURRENCY);
 
+  // Load the AST parser once; fall back to the regex scanner if it is
+  // unavailable on this platform
+  const astScanner = await loadAstScanner();
+  if (!astScanner) printAstUnavailableWarning();
+
   const processFile = async (filePath: string) => {
     const content = await safeReadFile(filePath);
     if (!content || isMinifiedFile(filePath, content)) return;
 
     const relativePath = normalizePath(path.relative(opts.cwd, filePath));
-    const fileUsages = scanFile(filePath, content, opts);
+    const fileUsages = astScanner
+      ? scanFileAst(filePath, content, opts, astScanner)
+      : scanFile(filePath, content, opts);
     const secrets = safeDetectSecrets(relativePath, content, opts);
     const declaredKeys = detectConfigSchemaKeys(content);
 

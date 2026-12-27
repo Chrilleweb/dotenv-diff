@@ -14,6 +14,18 @@ vi.mock('../../../src/core/scan/scanFile.js', () => ({
   scanFile: vi.fn(),
 }));
 
+vi.mock('../../../src/core/scan/ast/scanFileAst.js', () => ({
+  scanFileAst: vi.fn(),
+}));
+
+vi.mock('../../../src/services/loadAstScanner.js', () => ({
+  loadAstScanner: vi.fn(),
+}));
+
+vi.mock('../../../src/ui/shared/printOptionErrors.js', () => ({
+  printAstUnavailableWarning: vi.fn(),
+}));
+
 vi.mock('../../../src/core/security/secretDetectors.js', () => ({
   detectSecretsInSource: vi.fn(),
 }));
@@ -24,6 +36,10 @@ vi.mock('../../../src/ui/scan/printProgress.js', () => ({
 
 import { findFiles } from '../../../src/services/fileWalker.js';
 import { scanFile } from '../../../src/core/scan/scanFile.js';
+import { scanFileAst } from '../../../src/core/scan/ast/scanFileAst.js';
+import type { AstScanner } from '../../../src/core/scan/ast/scanFileAst.js';
+import { loadAstScanner } from '../../../src/services/loadAstScanner.js';
+import { printAstUnavailableWarning } from '../../../src/ui/shared/printOptionErrors.js';
 import { detectSecretsInSource } from '../../../src/core/security/secretDetectors.js';
 
 describe('scanCodebase', () => {
@@ -47,6 +63,7 @@ describe('scanCodebase', () => {
 
     // Reset all mocks
     vi.clearAllMocks();
+    vi.mocked(loadAstScanner).mockResolvedValue({} as AstScanner);
   });
 
   afterEach(() => {
@@ -59,7 +76,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(testFile, 'const x = process.env.API_KEY;');
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([
+      vi.mocked(scanFileAst).mockReturnValue([
         {
           variable: 'API_KEY',
           file: testFile,
@@ -98,7 +115,7 @@ describe('scanCodebase', () => {
       );
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([]);
+      vi.mocked(scanFileAst).mockReturnValue([]);
 
       const result = await scanCodebase(defaultOpts);
 
@@ -113,7 +130,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(testFile, 'const x = 42;');
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([]);
+      vi.mocked(scanFileAst).mockReturnValue([]);
 
       const result = await scanCodebase(defaultOpts);
 
@@ -152,7 +169,7 @@ describe('scanCodebase', () => {
         fsSync.chmodSync(unreadableFile, 0o000);
 
         vi.mocked(findFiles).mockResolvedValue([unreadableFile, readableFile]);
-        vi.mocked(scanFile).mockReturnValue([
+        vi.mocked(scanFileAst).mockReturnValue([
           {
             variable: 'KEY',
             file: readableFile,
@@ -203,7 +220,7 @@ describe('scanCodebase', () => {
         fsSync.writeFileSync(readableFile, 'const x = process.env.KEY;');
 
         vi.mocked(findFiles).mockResolvedValue([nonExistentFile, readableFile]);
-        vi.mocked(scanFile).mockReturnValue([
+        vi.mocked(scanFileAst).mockReturnValue([
           {
             variable: 'KEY',
             file: readableFile,
@@ -228,7 +245,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(testFile, 'if (process.env.CI) {}');
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([
+      vi.mocked(scanFileAst).mockReturnValue([
         {
           variable: 'CI',
           file: testFile,
@@ -251,7 +268,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(testFile, 'const x = process.env.API_KEY;');
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([
+      vi.mocked(scanFileAst).mockReturnValue([
         {
           variable: 'API_KEY',
           file: testFile,
@@ -275,7 +292,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(testFile, 'const x = process.env.VITE_API_KEY;');
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([
+      vi.mocked(scanFileAst).mockReturnValue([
         {
           variable: 'VITE_API_KEY',
           file: testFile,
@@ -299,7 +316,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(testFile, 'const x = process.env.API_KEY;');
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([
+      vi.mocked(scanFileAst).mockReturnValue([
         {
           variable: 'API_KEY',
           file: testFile,
@@ -327,7 +344,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(testFile, 'const key = "secret123";');
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([]);
+      vi.mocked(scanFileAst).mockReturnValue([]);
 
       const result = await scanCodebase({
         ...defaultOpts,
@@ -343,7 +360,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(testFile, 'const key = "secret123";');
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([]);
+      vi.mocked(scanFileAst).mockReturnValue([]);
       vi.mocked(detectSecretsInSource).mockReturnValue([
         {
           file: 'app.js',
@@ -375,7 +392,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(testFile, 'const key = "secret123";');
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([]);
+      vi.mocked(scanFileAst).mockReturnValue([]);
       vi.mocked(detectSecretsInSource).mockImplementation(() => {
         throw new Error('Detection failed');
       });
@@ -395,7 +412,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(testFile, 'console.log(process.env.API_KEY);');
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([
+      vi.mocked(scanFileAst).mockReturnValue([
         {
           variable: 'API_KEY',
           file: testFile,
@@ -419,7 +436,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(testFile, 'const x = process.env.API_KEY;');
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([
+      vi.mocked(scanFileAst).mockReturnValue([
         {
           variable: 'API_KEY',
           file: testFile,
@@ -454,7 +471,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(testFile, content);
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([usageIn('app.js')]);
+      vi.mocked(scanFileAst).mockReturnValue([usageIn('app.js')]);
 
       const result = await scanCodebase(defaultOpts);
 
@@ -470,7 +487,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(unusedFile, 'const y = 1;');
 
       vi.mocked(findFiles).mockResolvedValue([usedFile, unusedFile]);
-      vi.mocked(scanFile).mockImplementation((filePath) =>
+      vi.mocked(scanFileAst).mockImplementation((filePath) =>
         filePath === usedFile ? [usageIn('used.js')] : [],
       );
 
@@ -488,7 +505,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(testFile, 'const x = process.env.API_KEY;');
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([usageIn('src/app.js')]);
+      vi.mocked(scanFileAst).mockReturnValue([usageIn('src/app.js')]);
 
       const result = await scanCodebase(defaultOpts);
 
@@ -504,7 +521,7 @@ describe('scanCodebase', () => {
       fsSync.writeFileSync(testFile, 'const x = process.env.API_KEY;');
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([
+      vi.mocked(scanFileAst).mockReturnValue([
         {
           variable: 'API_KEY',
           file: testFile,
@@ -547,7 +564,7 @@ describe('scanCodebase', () => {
 
       const result = await scanCodebase(defaultOpts);
 
-      expect(scanFile).not.toHaveBeenCalled();
+      expect(scanFileAst).not.toHaveBeenCalled();
       expect(result.stats.filesScanned).toBe(0);
     });
 
@@ -562,7 +579,7 @@ describe('scanCodebase', () => {
 
       const result = await scanCodebase(defaultOpts);
 
-      expect(scanFile).not.toHaveBeenCalled();
+      expect(scanFileAst).not.toHaveBeenCalled();
       expect(result.stats.filesScanned).toBe(0);
     });
 
@@ -575,11 +592,11 @@ const x = process.env.API_KEY;`,
       );
 
       vi.mocked(findFiles).mockResolvedValue([testFile]);
-      vi.mocked(scanFile).mockReturnValue([]);
+      vi.mocked(scanFileAst).mockReturnValue([]);
 
       const result = await scanCodebase(defaultOpts);
 
-      expect(scanFile).toHaveBeenCalledOnce();
+      expect(scanFileAst).toHaveBeenCalledOnce();
       expect(result.stats.filesScanned).toBe(1);
     });
   });
@@ -623,7 +640,7 @@ const x = process.env.API_KEY;`,
       fsSync.writeFileSync(file2, 'const y = process.env.DB_URL;');
 
       vi.mocked(findFiles).mockResolvedValue([file1, file2]);
-      vi.mocked(scanFile)
+      vi.mocked(scanFileAst)
         .mockReturnValueOnce([
           {
             variable: 'API_KEY',
@@ -650,6 +667,33 @@ const x = process.env.API_KEY;`,
       expect(result.used).toHaveLength(2);
       expect(result.stats.filesScanned).toBe(2);
       expect(result.stats.uniqueVariables).toBe(2);
+    });
+  });
+
+  describe('AST parser unavailable', () => {
+    it('falls back to the regex scanner and warns', async () => {
+      const testFile = path.join(tmpDir, 'app.js');
+      fsSync.writeFileSync(testFile, 'const x = process.env.API_KEY;');
+
+      vi.mocked(loadAstScanner).mockResolvedValue(undefined);
+      vi.mocked(findFiles).mockResolvedValue([testFile]);
+      vi.mocked(scanFile).mockReturnValue([
+        {
+          variable: 'API_KEY',
+          file: 'app.js',
+          line: 1,
+          column: 11,
+          pattern: 'process.env',
+          context: 'const x = process.env.API_KEY;',
+        },
+      ]);
+
+      const result = await scanCodebase(defaultOpts);
+
+      expect(printAstUnavailableWarning).toHaveBeenCalledOnce();
+      expect(scanFile).toHaveBeenCalledOnce();
+      expect(scanFileAst).not.toHaveBeenCalled();
+      expect(result.used.map((u) => u.variable)).toEqual(['API_KEY']);
     });
   });
 });
