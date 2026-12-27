@@ -586,6 +586,17 @@ describe('filewalker', () => {
       },
     );
 
+    it('ignores an outside include pattern whose base directory does not exist', async () => {
+      const appFile = path.join(tmpDir, 'app.ts');
+      fs.writeFileSync(appFile, '');
+
+      const missing = '../missing-parent/missing-child/**/*.ts';
+      expect(getPatternBaseDir(tmpDir, missing)).toBeNull();
+
+      const result = await findFiles(tmpDir, { include: [missing] });
+      expect(result).toEqual([appFile]);
+    });
+
     it('handles absolute paths in include patterns', async () => {
       const srcDir = path.join(tmpDir, 'src');
       fs.mkdirSync(srcDir);
