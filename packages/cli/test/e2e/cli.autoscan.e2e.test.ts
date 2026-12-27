@@ -27,6 +27,43 @@ function tmpDir() {
   return dir;
 }
 
+describe('monorepo shared package scanning', () => {
+  it('reports missing variables in a sibling package with a shared path prefix', () => {
+    const root = tmpDir();
+    const cwd = path.join(root, 'web');
+    const shared = path.join(root, 'web-shared');
+    fs.mkdirSync(cwd);
+    fs.mkdirSync(shared);
+    fs.writeFileSync(path.join(cwd, '.env.example'), 'APP_FLAG=\n');
+    fs.writeFileSync(
+      path.join(cwd, 'app.ts'),
+      'const a = process.env.APP_FLAG;',
+    );
+    fs.writeFileSync(
+      path.join(shared, 'shared.ts'),
+      'const b = process.env.SHARED_FLAG;',
+    );
+
+    const res = runCli(cwd, [
+      '--example',
+      '.env.example',
+      '--include-files',
+      '../web-shared/**/*',
+      '--ci',
+      '--json',
+    ]);
+    const output = JSON.parse(res.stdout);
+
+    expect(res.status).toBe(1);
+    expect(output.stats.filesScanned).toBe(2);
+    expect(output.missing).toHaveLength(1);
+    expect(output.missing[0]).toMatchObject({
+      variable: 'SHARED_FLAG',
+      usages: [{ file: '../web-shared/shared.ts' }],
+    });
+  });
+});
+
 describe('monorepo nested .env.example matching', () => {
   it('does not flag a variable documented in a nested .env.example (issue #3)', () => {
     const cwd = tmpDir();
