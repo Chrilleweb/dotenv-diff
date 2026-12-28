@@ -22,15 +22,61 @@ A common setup is to use Husky to run `dotenv-diff`:
 
 Best practice if to set the example file to `.env.example` (default is `.env`) to ensure you are validating against your reference file.
 
-## Running dotenv-diff in GitHub Actions
+## GitHub Action
 
-Use `dotenv-diff` in CI to validate environment variable consistency on pull requests.
-
-This is especially useful to keep `.env.example` in sync with real usage in code.
-
-### Example GitHub Action
+The easiest way to run `dotenv-diff` in CI is the official GitHub Action. Findings show up as annotations directly on the lines in the pull request diff:
 
 `.github/workflows/dotenv-diff.yml`
+
+```yaml
+name: dotenv-diff
+
+on: [pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  env-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - uses: Chrilleweb/dotenv-diff@v1
+        with:
+          args: --example .env.example --strict
+```
+
+No `npm ci` is needed: the action runs `dotenv-diff` from npm.
+
+### Inputs
+
+| Input               | Default  | Description                                                                        |
+| ------------------- | -------- | ---------------------------------------------------------------------------------- |
+| `version`           | `latest` | The `dotenv-diff` version to run, e.g. `3.7.0`. Pin it for reproducible runs.      |
+| `working-directory` | `.`      | Directory to scan, relative to the repository root. Useful in monorepos.           |
+| `args`              | `''`     | Extra CLI flags, separated by spaces. Values cannot contain spaces or need quotes. |
+
+The action always runs with `--ci` and [`--github-annotations`](./configuration_and_flags.md#--github-annotations). A `dotenv-diff.config.json` in the working directory is picked up as usual.
+
+The job fails when `dotenv-diff` exits with code `1`, i.e. on errors, or on warnings with `--strict`.
+
+> GitHub shows at most 10 error and 10 warning annotations per step. Errors are always reported first. The full report is in the job log.
+
+### Monorepo example
+
+```yaml
+- uses: Chrilleweb/dotenv-diff@v1
+  with:
+    working-directory: apps/web
+    args: --example .env.example --include-files ../../packages/**/*
+```
+
+## Running dotenv-diff in GitHub Actions without the action
+
+You can also run the CLI yourself:
 
 ```yaml
 name: dotenv-diff
@@ -44,7 +90,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
       - run: npm ci
-      - run: npx dotenv-diff --example .env.example --strict
+      - run: npx dotenv-diff --example .env.example --strict --github-annotations
 ```
 
 ## Why use this in hooks and CI

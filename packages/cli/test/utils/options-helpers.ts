@@ -53,6 +53,7 @@ export function makeScanUsageOptions(
     listAll: false,
     baseline: false,
     suggest: true,
+    githubAnnotations: false,
     ...overrides,
   };
 }

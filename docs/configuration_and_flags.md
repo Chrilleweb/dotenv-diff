@@ -15,6 +15,7 @@ CLI flags always take precedence over configuration file values.
 - [--ignore-regex](#--ignore-regex-patterns)
 - [--fix](#--fix)
 - [--json](#--json)
+- [--github-annotations](#--github-annotations)
 - [--baseline](#--baseline)
 - [--color](#--color)
 - [--no-color](#--no-color)
@@ -271,6 +272,30 @@ Usage in the configuration file:
 ```json
 {
   "json": true
+}
+```
+
+### `--github-annotations`
+
+Prints scan findings as [GitHub Actions annotations](https://docs.github.com/actions/reference/workflow-commands-for-github-actions), so they show up directly on the lines in the pull request diff.
+
+Findings that fail the run (missing keys, high severity secrets, keys about to expire) become errors. Everything else becomes warnings, or errors together with `--strict`.
+
+Only applies to scan mode (the default). With `--json`, the annotations are written to stderr so stdout stays valid JSON.
+
+You normally do not need this flag yourself: the [dotenv-diff GitHub Action](./git_hooks_ci.md#github-action) sets it for you.
+
+Example usage:
+
+```bash
+dotenv-diff --example .env.example --github-annotations
+```
+
+Usage in the configuration file:
+
+```json
+{
+  "githubAnnotations": true
 }
 ```
 

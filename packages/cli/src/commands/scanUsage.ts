@@ -3,6 +3,7 @@ import type {
   ScanUsageOptions,
   ExitResult,
   ComparisonFile,
+  ScanResult,
 } from '../config/types.js';
 import { determineComparisonFile } from '../core/scan/determineComparisonFile.js';
 import { computeExitDecision } from '../core/scan/computeExitDecision.js';
@@ -20,6 +21,10 @@ import {
   applyBaselineEntries,
 } from '../baseline/scanBaseline.js';
 import { writeBaseline } from '../baseline/writeBaseline.js';
+import { printGithubAnnotations } from '../ui/scan/githubAnnotations.js';
+import { resolveExampleFile } from '../services/resolveExampleFile.js';
+import { resolveFromCwd } from '../core/helpers/resolveFromCwd.js';
+import { DEFAULT_ENV_FILE } from '../config/constants.js';
 
 /**
  * Scans the codebase for environment variable usage and compares it with
@@ -145,6 +150,13 @@ export async function scanUsage(opts: ScanUsageOptions): Promise<ExitResult> {
     );
     console.log(JSON.stringify(jsonOutput, null, 2));
 
+    // stderr keeps stdout valid JSON; GitHub reads workflow commands from both
+    if (opts.githubAnnotations) {
+      emitGithubAnnotations(scanResult, opts, compareFile, (line) =>
+        process.stderr.write(`${line}\n`),
+      );
+    }
+
     return computeExitDecision(scanResult, {
       strict: opts.strict,
       hasGitignoreIssue: gitignoreIssue !== null,
@@ -159,5 +171,44 @@ export async function scanUsage(opts: ScanUsageOptions): Promise<ExitResult> {
     gitignoreUpdated,
   });
 
+  if (opts.githubAnnotations) {
+    emitGithubAnnotations(scanResult, opts, compareFile);
+  }
+
   return { exitWithError: result.exitWithError };
+}
+
+/**
+ * Prints GitHub Actions annotations for the scan findings (--github-annotations).
+ * @param scanResult - The final scan result (after baseline filtering).
+ * @param opts - Scan options.
+ * @param compareFile - The file the scan compared against, if any.
+ * @param write - Output sink for each workflow command line.
+ */
+function emitGithubAnnotations(
+  scanResult: ScanResult,
+  opts: ScanUsageOptions,
+  compareFile: ComparisonFile | undefined,
+  write?: (line: string) => void,
+): void {
+  const examplePath = opts.examplePath
+    ? resolveFromCwd(opts.cwd, opts.examplePath)
+    : compareFile
+      ? (resolveExampleFile(compareFile.path) ?? undefined)
+      : undefined;
+
+  printGithubAnnotations(
+    scanResult,
+    {
+      cwd: opts.cwd,
+      strict: opts.strict,
+      showUnused: opts.showUnused,
+      comparisonPath: compareFile?.path,
+      examplePath,
+      hasGitignoreIssue:
+        checkGitignoreStatus({ cwd: opts.cwd, envFile: DEFAULT_ENV_FILE }) !==
+        null,
+    },
+    write,
+  );
 }

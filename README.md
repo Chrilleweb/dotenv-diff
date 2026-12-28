@@ -50,6 +50,17 @@ dotenv-diff --init
 
 Easily integrate dotenv-diff into your Git hooks or CI/CD pipelines to enforce environment variable consistency.
 
+Use the official GitHub Action to get findings as annotations directly on the pull request diff:
+
+```yaml
+- uses: actions/setup-node@v6
+  with:
+    node-version: 22
+- uses: Chrilleweb/dotenv-diff@v1
+  with:
+    args: --example .env.example --strict
+```
+
 → See [Git Hooks Documentation](./docs/git_hooks_ci.md) for more details.
 
 ## Framework Specific Warnings

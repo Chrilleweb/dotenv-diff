@@ -1,0 +1,85 @@
+name: GitHub Action test
+
+# Runs the action in this repo (uses: ./) against the CLI built from the same
+# commit, so action.yml and --github-annotations are tested before release.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v 7.2.0
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and pack CLI
+        run: |
+          pnpm --filter dotenv-diff run build
+          mkdir -p "$RUNNER_TEMP/pack"
+          cd packages/cli
+          pnpm pack --pack-destination "$RUNNER_TEMP/pack"
+          echo "TARBALL=$(ls "$RUNNER_TEMP"/pack/dotenv-diff-*.tgz)" >> "$GITHUB_ENV"
+
+      # Fixture lives in the workspace so annotation paths resolve. Its own
+      # (empty) config keeps the repo's dotenv-diff.config.json out of the test.
+      - name: Create fixture with a missing key
+        run: |
+          mkdir -p action-fixture/src
+          cd action-fixture
+          echo '{}' > dotenv-diff.config.json
+          printf 'const url = process.env.API_URL;\nconsole.log(process.env.OTHER);\n' > src/index.ts
+          printf '# Other\nOTHER=\n' > .env.example
+
+      - name: Run action (expected to fail)
+        id: failing
+        continue-on-error: true
+        uses: ./
+        with:
+          version: ${{ env.TARBALL }}
+          working-directory: action-fixture
+          args: --example .env.example
+
+      - name: Assert failure
+        if: steps.failing.outcome != 'failure'
+        run: |
+          echo "::error::Expected the action to fail on a missing key"
+          exit 1
+
+      - name: Fix fixture
+        run: printf '# Api url\nAPI_URL=\n' >> action-fixture/.env.example
+
+      - name: Run action (expected to pass)
+        uses: ./
+        with:
+          version: ${{ env.TARBALL }}
+          working-directory: action-fixture
+          args: --example .env.example
