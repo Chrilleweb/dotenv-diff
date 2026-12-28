@@ -60,7 +60,15 @@ export async function findFiles(
     const hasParentEscape = p.includes('..') || path.isAbsolute(p);
     if (!hasParentEscape) continue;
     const dir = getPatternBaseDir(rootDir, p);
-    if (dir && !dir.startsWith(rootDir)) {
+    if (!dir) continue;
+
+    // Compare path components, not raw string prefixes (web vs web-shared).
+    const relative = path.relative(rootDir, dir);
+    if (
+      relative === '..' ||
+      relative.startsWith(`..${path.sep}`) ||
+      path.isAbsolute(relative)
+    ) {
       extraRoots.add(dir);
     }
   }

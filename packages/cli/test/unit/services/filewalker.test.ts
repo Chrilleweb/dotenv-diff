@@ -564,6 +564,39 @@ describe('filewalker', () => {
       expect(result.length).toBeGreaterThan(0);
     });
 
+    it.each(['relative', 'absolute'])(
+      'walks a sibling with a shared path prefix using %s patterns',
+      async (kind) => {
+        const appDir = path.join(tmpDir, 'web');
+        const sharedDir = path.join(tmpDir, 'web-shared');
+        fs.mkdirSync(appDir);
+        fs.mkdirSync(sharedDir);
+        const appFile = path.join(appDir, 'app.ts');
+        const sharedFile = path.join(sharedDir, 'shared.ts');
+        fs.writeFileSync(appFile, '');
+        fs.writeFileSync(sharedFile, '');
+
+        const pattern =
+          kind === 'absolute'
+            ? path.join(sharedDir, '**/*.ts')
+            : '../web-shared/**/*.ts';
+        const result = await findFiles(appDir, { include: [pattern] });
+
+        expect(result.sort()).toEqual([appFile, sharedFile].sort());
+      },
+    );
+
+    it('ignores an outside include pattern whose base directory does not exist', async () => {
+      const appFile = path.join(tmpDir, 'app.ts');
+      fs.writeFileSync(appFile, '');
+
+      const missing = '../missing-parent/missing-child/**/*.ts';
+      expect(getPatternBaseDir(tmpDir, missing)).toBeNull();
+
+      const result = await findFiles(tmpDir, { include: [missing] });
+      expect(result).toEqual([appFile]);
+    });
+
     it('handles absolute paths in include patterns', async () => {
       const srcDir = path.join(tmpDir, 'src');
       fs.mkdirSync(srcDir);
