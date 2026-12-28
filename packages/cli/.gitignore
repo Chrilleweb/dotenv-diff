@@ -25,3 +25,6 @@ npm-debug.log*
 
 # OS
 .DS_Store
+
+# Profiling output
+prof/

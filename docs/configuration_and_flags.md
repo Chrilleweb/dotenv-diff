@@ -396,7 +396,7 @@ This flag is CLI-only and cannot be set in the configuration file.
 
 ## File Scanning Flags
 
-> **Note:** Default file patterns: .ts, .js, jsx, tsx, vue, .mjs, .mts, .cjs, .cts, .svelte
+> **Note:** Default file patterns: `.js`, `.ts`, `.jsx`, `.tsx`, `.vue`, `.svelte`, `.mjs`, `.mts`, `.cjs`, `.cts`
 >
 > Docker Compose files (`docker-compose*.yml`/`.yaml`, `compose*.yml`/`.yaml`) are also scanned by default for `${VAR}` interpolation. Other YAML files are not scanned.
 
