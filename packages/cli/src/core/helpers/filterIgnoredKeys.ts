@@ -50,8 +50,8 @@ const CI_KEYS = [
 ];
 
 /**
- * Default exclude environment variable keys (not expected in .env files)
- * but may be used in code.
+ * Environment variable names that dotenv-diff ignores by default, even when
+ * they appear in code and are not defined in a .env file.
  */
 export const DEFAULT_EXCLUDE_KEYS = [
   ...OS_KEYS,
