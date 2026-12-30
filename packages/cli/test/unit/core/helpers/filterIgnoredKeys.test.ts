@@ -78,6 +78,27 @@ describe('filterIgnoredKeys', () => {
     expect(res).toEqual(['API_KEY']);
   });
 
+  it('filters Buildkite, Drone, Travis and Bitbucket Pipelines variables', () => {
+    const keys = [
+      'BUILDKITE_BRANCH',
+      'DRONE_BUILD_NUMBER',
+      'TRAVIS_COMMIT',
+      'BITBUCKET_BRANCH',
+      'API_KEY',
+      'MY_BUILDKITE_BRANCH',
+      'drone_build_number',
+      'TRAVISCI_TOKEN',
+      'BITBUCKETING',
+    ];
+    expect(filterIgnoredKeys(keys, [], [])).toEqual([
+      'API_KEY',
+      'MY_BUILDKITE_BRANCH',
+      'drone_build_number',
+      'TRAVISCI_TOKEN',
+      'BITBUCKETING',
+    ]);
+  });
+
   it('ignores generic CI provider flags by default', () => {
     const keys = ['VERCEL', 'NETLIFY', 'GITLAB_CI', 'CIRCLECI', 'API_KEY'];
     const res = filterIgnoredKeys(keys, [], []);
