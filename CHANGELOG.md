@@ -1,5 +1,21 @@
 # Changelog
 
+<!-- changesets: ci-provider-default-excludes.md,quiet-points-turn.md,sveltekit-static-multi-import.md -->
+## 2026-12-30
+
+### Highlights
+- Ignore Buildkite, Drone, Travis CI and Bitbucket Pipelines environment variable prefixes by default.
+- explain flag exit code
+- fix: detect every variable in multiname and multiline SvelteKit
+
+### Package Releases
+- dotenv-diff: patch
+
+### Full Changelog
+Package | Release type
+--- | ---
+dotenv-diff | patch
+
 <!-- changesets: globstar-patterns.md,multiline-values.md,secret-detection-patterns.md -->
 ## 2026-12-17
 
