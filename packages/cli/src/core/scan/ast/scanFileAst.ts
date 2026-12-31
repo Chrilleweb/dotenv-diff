@@ -26,7 +26,7 @@ const PARSEABLE_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const SFC_FILE = /\.(?:vue|svelte)$/;
 
 /** `<script …>…</script>` — group 1: attributes, group 2: content. */
-const SCRIPT_BLOCK = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+const SCRIPT_BLOCK = /<script\b([^>]*)>([\s\S]*?)<\/script(?:\s[^>]*)?>/gi;
 
 /** `lang="ts"` etc. on a script tag. */
 const SCRIPT_LANG = /\blang\s*=\s*["']?(tsx|ts|jsx|js)\b/i;
