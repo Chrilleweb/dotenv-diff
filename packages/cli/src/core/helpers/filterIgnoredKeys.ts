@@ -50,8 +50,8 @@ const CI_KEYS = [
 ];
 
 /**
- * Default exclude environment variable keys (not expected in .env files)
- * but may be used in code.
+ * Environment variable names that dotenv-diff ignores by default, even when
+ * they appear in code and are not defined in a .env file.
  */
 export const DEFAULT_EXCLUDE_KEYS = [
   ...OS_KEYS,
@@ -71,6 +71,10 @@ export const DEFAULT_EXCLUDE_REGEX = [
   /^VERCEL_/, // Vercel (VERCEL_ENV, VERCEL_URL, VERCEL_GIT_*, ...)
   /^CI_/, // GitLab CI (CI_COMMIT_SHA, CI_PIPELINE_ID, ...)
   /^CIRCLE_/, // CircleCI (CIRCLE_SHA1, CIRCLE_BRANCH, ...)
+  /^BUILDKITE_/, // Buildkite (BUILDKITE_BRANCH, BUILDKITE_BUILD_NUMBER, ...)
+  /^DRONE_/, // Drone (DRONE_BUILD_NUMBER, DRONE_COMMIT_SHA, ...)
+  /^TRAVIS_/, // Travis CI (TRAVIS_BRANCH, TRAVIS_COMMIT, ...)
+  /^BITBUCKET_/, // Bitbucket Pipelines (BITBUCKET_BRANCH, BITBUCKET_COMMIT, ...)
 ];
 
 /**

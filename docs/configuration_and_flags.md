@@ -193,6 +193,10 @@ In addition, CI-injected variables that arrive in large, predictable provider-sp
 | `VERCEL_*` | Vercel | `VERCEL_ENV`, `VERCEL_URL`, `VERCEL_GIT_COMMIT_SHA` |
 | `CI_*` | GitLab CI | `CI_COMMIT_SHA`, `CI_PIPELINE_ID` |
 | `CIRCLE_*` | CircleCI | `CIRCLE_SHA1`, `CIRCLE_BRANCH` |
+| `BUILDKITE_*` | Buildkite | `BUILDKITE_BRANCH`, `BUILDKITE_BUILD_NUMBER` |
+| `DRONE_*` | Drone | `DRONE_BUILD_NUMBER`, `DRONE_COMMIT_SHA` |
+| `TRAVIS_*` | Travis CI | `TRAVIS_BRANCH`, `TRAVIS_COMMIT` |
+| `BITBUCKET_*` | Bitbucket Pipelines | `BITBUCKET_BRANCH`, `BITBUCKET_COMMIT` |
 
 This is useful when you have certain environment variables that are expected to differ between environments and you want to exclude them from the comparison.
 
