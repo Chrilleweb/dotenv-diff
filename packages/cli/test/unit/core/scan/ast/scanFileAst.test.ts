@@ -252,6 +252,55 @@ describe('scanFileAst', () => {
         "function env(k) { return k }\nenv('NOT_STRAPI')",
         [],
       ],
+      [
+        'function expression config',
+        "module.exports = function ({ env }) {\n  return { host: env('FN_HOST') };\n};",
+        ['strapi:FN_HOST'],
+        'config/server.js',
+      ],
+      [
+        'helper with a default value',
+        "export default ({ env = fallback }) => ({ url: env('DEFAULT_URL') });",
+        ['strapi:DEFAULT_URL'],
+        'config/server.js',
+      ],
+      [
+        'nested destructured env',
+        "export default ({ env: { int } }) => ({ port: int('NESTED_PORT') });",
+        [],
+        'config/server.js',
+      ],
+      [
+        'helper on a nested member',
+        "export default ({ env }) => ({ port: cfg.env.int('DEEP_PORT') });",
+        [],
+        'config/server.js',
+      ],
+    ]);
+  });
+
+  describe('edge cases', () => {
+    run([
+      ['unknown object', 'const foo = {};\nfoo.NOT_ENV', []],
+      ['env on a call result', 'getProcess().env.CALL_ENV', []],
+      ['env on a nested member', 'a.b.env.NESTED_ENV', []],
+      ['computed callee', "const e = vite['loadEnv']();\ne.COMPUTED_KEY", []],
+      [
+        'process env alias with default value',
+        'const { env: e = {} } = process;\ne.DEFAULTED',
+        ['DEFAULTED'],
+      ],
+      [
+        'nested process env destructuring',
+        'const { env: { NESTED } } = process;',
+        [],
+      ],
+      [
+        'declaration file',
+        'declare const x: string;\nexport const y = process.env.DTS_KEY;',
+        ['DTS_KEY'],
+        'src/env.d.ts',
+      ],
     ]);
   });
 
@@ -326,6 +375,24 @@ describe('scanFileAst', () => {
   });
 
   describe('regex fallback', () => {
+    it('falls back when the parser throws', () => {
+      const throwing = {
+        parser: {
+          parseSync: () => {
+            throw new Error('boom');
+          },
+        },
+        rawTransfer: false,
+      } as unknown as AstScanner;
+      const usages = scanFileAst(
+        '/test/project/src/app.ts',
+        'process.env.THROWN',
+        baseOpts,
+        throwing,
+      );
+      expect(tags(usages)).toEqual(['THROWN']);
+    });
+
     run([
       [
         'syntax error',
