@@ -3,6 +3,7 @@ import {
   printInvalidCategory,
   printInvalidRegex,
   printCiYesWarning,
+  printAstUnavailableWarning,
 } from '../../../../src/ui/shared/printOptionErrors.js';
 import {
   UI_LABEL_WIDTH,
@@ -91,6 +92,32 @@ describe('printCiYesWarning', () => {
     );
     expect(logSpy).toHaveBeenCalledWith(
       `${label('Resolution'.padEnd(UI_LABEL_WIDTH))}${value('proceeding with --yes')}`,
+    );
+  });
+});
+
+describe('printAstUnavailableWarning', () => {
+  let logSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    logSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('prints fallback warning', () => {
+    printAstUnavailableWarning();
+
+    expect(logSpy).toHaveBeenCalledWith(
+      `${warning('▸')} ${header('AST parser unavailable')}`,
+    );
+    expect(logSpy).toHaveBeenCalledWith(
+      `${label('Issue'.padEnd(UI_LABEL_WIDTH))}${warning('oxc-parser could not be loaded')}`,
+    );
+    expect(logSpy).toHaveBeenCalledWith(
+      `${label('Resolution'.padEnd(UI_LABEL_WIDTH))}${value('falling back to the regex scanner')}`,
     );
   });
 });

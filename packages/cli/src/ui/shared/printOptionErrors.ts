@@ -43,6 +43,24 @@ export function printInvalidRegex(pattern: string): never {
 }
 
 /**
+ * Prints a warning when the AST parser could not be loaded and the scan falls
+ * back to the regex scanner.
+ * @returns void
+ */
+export function printAstUnavailableWarning(): void {
+  console.error();
+  console.error(`${warning('▸')} ${header('AST parser unavailable')}`);
+  console.error(`${divider}`);
+  console.error(
+    `${label(padLabel('Issue'))}${warning('oxc-parser could not be loaded')}`,
+  );
+  console.error(
+    `${label(padLabel('Resolution'))}${value('falling back to the regex scanner')}`,
+  );
+  console.error(`${divider}`);
+}
+
+/**
  * Prints a warning when both --ci and --yes are provided.
  * @returns void
  */
