@@ -32,6 +32,7 @@
     "test:e2e": "vitest run test/e2e",
     "test:fuzz": "vitest run test/property",
     "lint": "eslint ./src --ext .ts",
+    "lint:package": "publint --strict && attw --pack . --profile esm-only",
     "format": "prettier --write \"**/*.{ts,js,json,md,yml}\"",
     "start": "node dist/bin/dotenv-diff.js",
     "dotenv-diff": "dotenv-diff",
@@ -76,6 +77,8 @@
     "prompts": "^2.4.2"
   },
   "devDependencies": {
-    "fast-check": "^5.0.1"
+    "@arethetypeswrong/cli": "^0.18.6",
+    "fast-check": "^5.0.1",
+    "publint": "^0.3.25"
   }
 }
